@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>THE VELVET — Membership Application</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  body { background-color: #0d0714; color: #f3e8ff; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; overflow-x: hidden; }
+  .velvet-card { background: rgba(26, 16, 37, 0.75); border: 1px solid rgba(217, 70, 239, 0.25); backdrop-filter: blur(10px); }
+  .velvet-input { background: #130a21; border: 1px solid rgba(217, 70, 239, 0.3); color: #f3e8ff; }
+  .velvet-input:focus { outline: none; border-color: #d946ef; box-shadow: 0 0 10px rgba(217, 70, 239, 0.3); }
+  .btn-gradient { background: linear-gradient(135deg, #a855f7 0%, #ec4899 100%); }
+  .btn-gradient:hover { opacity: 0.9; }
+  .col-scroll::-webkit-scrollbar { width: 4px; }
+  .col-scroll::-webkit-scrollbar-track { background: #1a1025; }
+  .col-scroll::-webkit-scrollbar-thumb { background: #a855f7; border-radius: 8px; }
+
+  html { scroll-behavior: smooth; }
+</style>
+</head>
+<body class="min-h-screen pb-12">
+
+  <!-- HEADER (display only — no controls, no access options) -->
+  <header class="border-b border-purple-900/50 bg-black/40 sticky top-0 z-40 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-center gap-3">
+      <div class="flex items-center gap-3">
+        <div class="relative">
+          <img id="headerLogoImg" src="" alt="Velvet Logo" class="w-10 h-10 rounded-full object-cover border-2 border-fuchsia-500 hidden" />
+          <div id="headerLogoFallback" class="w-10 h-10 rounded-full btn-gradient flex items-center justify-center font-bold text-white shadow-lg">V</div>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-wider bg-gradient-to-r from-fuchsia-400 via-pink-400 to-purple-300 bg-clip-text text-transparent">THE VELVET</h1>
+          <p class="text-[9px] sm:text-[10px] text-purple-300/60 uppercase tracking-widest">Candidate Registration Portal</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <main class="max-w-6xl mx-auto px-4 pt-6 sm:pt-8 space-y-8">
+    <section id="formSection" class="max-w-2xl mx-auto velvet-card rounded-2xl p-4 sm:p-6 shadow-2xl">
+      <div class="text-center mb-6">
+        <h2 class="text-xl sm:text-2xl font-bold text-fuchsia-300">Apply For The Velvet</h2>
+        <p class="text-xs text-purple-300/70 mt-1">Submit your details & Instagram media links to apply</p>
+      </div>
+
+      <form id="applyForm" onsubmit="handleCandidateSubmit(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-purple-200 mb-1">Full Name *</label>
+          <input type="text" id="candName" required placeholder="Enter candidate full name" class="w-full velvet-input rounded-xl px-3.5 py-2 text-sm" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-purple-200 mb-1">Profile Picture *</label>
+            <input type="file" id="candPic" accept="image/*" required class="w-full velvet-input rounded-xl px-2 py-1.5 text-xs file:mr-2 file:py-1 file:px-2 file:rounded-md file:border-0 file:bg-fuchsia-900 file:text-fuchsia-200 file:text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-purple-200 mb-1">Instagram Profile Link *</label>
+            <input type="url" id="candInsta" required placeholder="https://instagram.com/your_id" class="w-full velvet-input rounded-xl px-3.5 py-2 text-sm" />
+          </div>
+        </div>
+
+        <!-- VIDEO LINKS -->
+        <div class="space-y-2 pt-2 border-t border-purple-900/40">
+          <label class="block text-xs font-semibold text-fuchsia-300">Instagram Video Links (3 Links)</label>
+          <div>
+            <input type="url" id="candVid1" required placeholder="Video 1 Link (Mandatory) *" class="w-full velvet-input rounded-xl px-3.5 py-2 text-sm" />
+          </div>
+          <div>
+            <input type="url" id="candVid2" placeholder="Video 2 Link (Optional)" class="w-full velvet-input rounded-xl px-3.5 py-2 text-sm" />
+          </div>
+          <div>
+            <input type="url" id="candVid3" placeholder="Video 3 Link (Optional)" class="w-full velvet-input rounded-xl px-3.5 py-2 text-sm" />
+          </div>
+        </div>
+
+        <!-- REFERENCE -->
+        <div class="pt-2">
+          <label class="block text-xs font-semibold text-purple-200 mb-1">Reference Code / Person (Optional)</label>
+          <input type="text" id="candRef" placeholder="Who referred you? (Optional)" class="w-full velvet-input rounded-xl px-3.5 py-2 text-sm" />
+        </div>
+
+        <button type="submit" id="submitBtn" class="w-full btn-gradient text-white font-bold py-3 rounded-xl text-sm shadow-lg tracking-wider uppercase transition mt-4">
+          Submit Application
+        </button>
+      </form>
+    </section>
+  </main>
+
+  <!-- SUCCESS MODAL (exact original) -->
+  <div id="successModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+    <div class="velvet-card max-w-md w-full rounded-2xl p-6 relative border border-fuchsia-500/40 text-center space-y-4">
+      <div class="text-4xl">🎉</div>
+      <h3 class="text-xl font-bold text-fuchsia-300">Application Submitted!</h3>
+      <p class="text-xs text-purple-200 leading-relaxed">
+        Congratulations! Your form is submitted. Our management will call you for an interview as soon as possible.
+      </p>
+      <p id="cloudSyncStatus" class="text-[11px] text-emerald-300 leading-relaxed">Checking cloud sync…</p>
+      <button onclick="toggleModal('successModal', false)" class="w-full btn-gradient text-white font-bold py-2 rounded-xl text-xs uppercase shadow-md">
+        Close
+      </button>
+    </div>
+  </div>
+
+<script src="velvet-cloud-config.js?v=226"></script>
+<script src="velvet-core.js?v=227"></script>
+<script>
+  /* ============================================================
+     APPLY-ONLY BUILD — pure application form.
+     No login, no review board, no import/export, no admin tools.
+     Writes into the SAME VelvetPortalDB 'candidates' store that
+     the management Review Board reads — the flow is unchanged.
+     ============================================================ */
+  var DB_NAME = 'VelvetPortalDB';
+  var DB_VERSION = 1;
+  var db = null;
+  var candidates = [];
+  var logoUrl = '';
+  var isLoggedIn = false;
+
+  function initDB() {
+    return new Promise(function (resolve, reject) {
+      var request = indexedDB.open(DB_NAME);
+      request.onupgradeneeded = function (e) {
+        db = e.target.result;
+        if (!db.objectStoreNames.contains('candidates')) db.createObjectStore('candidates', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('adminProfiles')) db.createObjectStore('adminProfiles', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('settings')) db.createObjectStore('settings', { keyPath: 'key' });
+      };
+      request.onsuccess = function (e) { db = e.target.result; resolve(db); };
+      request.onerror = function (e) { reject(e.target.error); };
+    });
+  }
+
+  function dbPut(storeName, value) {
+    /* mirror every stored candidate into the system vault (total backup) */
+    if (storeName === 'candidates' && window.VS) { try { VS.vault.mirrorApplication(value); } catch (_) {} }
+    return new Promise(function (resolve, reject) {
+      var tx = db.transaction(storeName, 'readwrite');
+      tx.objectStore(storeName).put(value);
+      tx.oncomplete = function () { try { window.VS && VS.cloud && VS.cloud.markDirty('VelvetPortalDB'); } catch (_) {} resolve(); };
+      tx.onerror = function () { reject(tx.error); };
+    });
+  }
+
+  function dbGetAll(storeName) {
+    return new Promise(function (resolve, reject) {
+      var tx = db.transaction(storeName, 'readonly');
+      var req = tx.objectStore(storeName).getAll();
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error); };
+    });
+  }
+
+  function clearApplyForm() {
+    document.getElementById('applyForm').reset();
+  }
+
+  function renderLogo() {
+    var img = document.getElementById('headerLogoImg');
+    var fallback = document.getElementById('headerLogoFallback');
+    if (logoUrl) {
+      img.src = logoUrl;
+      img.classList.remove('hidden');
+      fallback.classList.add('hidden');
+    } else {
+      img.classList.add('hidden');
+      fallback.classList.remove('hidden');
+    }
+  }
+
+  function cleanInstaUrl(url) {
+    return url.trim().toLowerCase().replace(/\/$/, '');
+  }
+
+  function toggleModal(id, show) {
+    document.getElementById(id).classList.toggle('hidden', !show);
+  }
+
+  function compressImage(file, maxWidth, maxHeight, quality, callback) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement('canvas');
+        let width = img.width;
+        let height = img.height;
+
+        if (width > height) {
+          if (width > maxWidth) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          }
+        } else {
+          if (height > maxHeight) {
+            width = Math.round((width * maxHeight) / height);
+            height = maxHeight;
+          }
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        callback(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function handleCandidateSubmit(e) {
+    e.preventDefault();
+    const instaInput = cleanInstaUrl(document.getElementById('candInsta').value);
+
+    const exists = candidates.some(c => cleanInstaUrl(c.insta) === instaInput);
+    if (exists) {
+      return alert('Entity Exists! This Instagram profile link has already been registered.');
+    }
+
+    const picFile = document.getElementById('candPic').files[0];
+    if (!picFile) return alert('Please select a candidate profile picture!');
+
+    compressImage(picFile, 300, 300, 0.7, async function(compressedPic) {
+      const newCand = {
+        id: Date.now(),
+        name: document.getElementById('candName').value.trim(),
+        picture: compressedPic,
+        insta: document.getElementById('candInsta').value.trim(),
+        video1: document.getElementById('candVid1').value.trim(),
+        video2: document.getElementById('candVid2').value.trim() || null,
+        video3: document.getElementById('candVid3').value.trim() || null,
+        reference: document.getElementById('candRef').value.trim() || 'None',
+        createdAt: new Date().toISOString(),
+        approvals: {},
+        deletionTimerStart: null,
+        pendingLockUntil: null
+      };
+
+      await dbPut('candidates', newCand);
+      candidates.unshift(newCand);
+
+      clearApplyForm();
+      toggleModal('successModal', true);
+
+      var syncLine = document.getElementById('cloudSyncStatus');
+      if (syncLine) syncLine.textContent = 'Saved on this device. Sending to cloud…';
+      try {
+        if (window.VS && VS.cloud) {
+          var syncResult = await VS.cloud.push('data');
+          if (syncLine) syncLine.textContent = syncResult && syncResult.ok
+            ? '☁️ Cloud sync complete. It should appear in the Review Board on other devices shortly.'
+            : 'Saved on this device. Cloud sync is pending; it will retry when the connection is available.';
+        } else if (syncLine) {
+          syncLine.textContent = 'Saved on this device. Cloud is not configured yet.';
+        }
+      } catch (syncError) {
+        if (syncLine) syncLine.textContent = 'Saved on this device. Cloud sync will retry when possible.';
+      }
+
+      if (isLoggedIn) renderCandidates();
+    });
+  }
+
+  window.onload = async function () {
+    try { await initDB(); } catch (e) { console.error('DB init failed', e); }
+    try {
+      var logoSetting = await new Promise(function (r) {
+        if (!db || !db.objectStoreNames.contains('settings')) return r(null);
+        var tx = db.transaction('settings', 'readonly');
+        var rq = tx.objectStore('settings').get('logo');
+        rq.onsuccess = function () { r(rq.result); };
+        rq.onerror = function () { r(null); };
+      });
+      logoUrl = logoSetting ? logoSetting.val : '';
+    } catch (e) { logoUrl = ''; }
+    try { candidates = await dbGetAll('candidates'); } catch (e) { candidates = []; }
+    renderLogo();
+  };
+</script>
+</body>
+</html>

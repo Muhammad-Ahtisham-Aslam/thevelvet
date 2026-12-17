@@ -1,0 +1,1716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Velvet Club — Hall of Queens & Leadership Archives</title>
+<script src="velvet-cloud-config.js?v=226"></script>
+<script src="velvet-core.js?v=227"></script>
+<script>
+  /* SECURITY SHIELD (member-level) — injected by Velvet build */
+  window.VS && VS.guard.requireMember("hall-of-queens");
+</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: radial-gradient(circle at 20% 10%, #2a0f1c 0%, #12070d 70%);
+      font-family: 'Inter', sans-serif;
+      color: #f3e9d2;
+      min-height: 100vh;
+      padding: 2rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #1f0a14; }
+    ::-webkit-scrollbar-thumb { background: #D4AF37; border-radius: 4px; }
+
+    h1, h2, h3, .serif { font-family: 'Cinzel', serif; letter-spacing: 0.03em; }
+
+    .gold-text {
+      background: linear-gradient(135deg, #F5E7A0, #D4AF37, #B8860B, #F5E7A0);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-shadow: 0 0 8px rgba(212, 175, 55, 0.4);
+    }
+
+    .glass-card {
+      background: rgba(25, 10, 18, 0.65);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 28px;
+      border: 1px solid rgba(212, 175, 55, 0.4);
+      box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(212, 175, 55, 0.15) inset, 0 0 30px rgba(212, 175, 55, 0.15);
+      transition: all 0.3s ease;
+    }
+
+    .glass-card:hover {
+      border-color: rgba(212, 175, 55, 0.8);
+      box-shadow: 0 25px 45px -10px #000, 0 0 35px rgba(212, 175, 55, 0.3);
+    }
+
+    .container { max-width: 1400px; width: 100%; }
+
+    /* header */
+    .header { text-align: center; margin-bottom: 3rem; position: relative; }
+
+    .header h1 {
+      font-size: 3.2rem; font-weight: 900; text-transform: uppercase; letter-spacing: 6px;
+      background: linear-gradient(145deg, #FFF2C6, #D4AF37, #A67C00, #F5E7A0);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      filter: drop-shadow(0 0 18px rgba(212, 175, 55, 0.5)); margin-bottom: 0.5rem;
+    }
+
+    .subhead {
+      font-size: 1.1rem; letter-spacing: 4px; text-transform: uppercase; color: #D4AF37; opacity: 0.9;
+      border-top: 1px solid rgba(212, 175, 55, 0.4); border-bottom: 1px solid rgba(212, 175, 55, 0.4);
+      display: inline-block; padding: 0.6rem 2rem; backdrop-filter: blur(5px);
+      border-radius: 40px; background: rgba(20, 8, 12, 0.5); margin-top: 0.8rem;
+    }
+
+    /* live counters */
+    .live-panel { display: flex; flex-wrap: wrap; justify-content: center; gap: 2rem; margin-bottom: 3rem; }
+
+    .live-card {
+      padding: 1.8rem 2.5rem; min-width: 280px; flex: 1 1 280px;
+      background: rgba(18, 7, 13, 0.7); backdrop-filter: blur(16px);
+      border-radius: 60px 20px 60px 20px; border: 1px solid #D4AF37;
+      box-shadow: 0 0 30px rgba(212, 175, 55, 0.2); text-align: center;
+    }
+
+    .live-label { font-size: 0.9rem; text-transform: uppercase; letter-spacing: 3px; color: #D4AF37; margin-bottom: 0.6rem; font-weight: 500; }
+
+    .live-value {
+      font-family: 'Cinzel', serif; font-size: 2rem; font-weight: 700;
+      color: #FFE9A7; text-shadow: 0 0 8px #D4AF37; line-height: 1.3;
+    }
+
+    .live-sub { font-size: 0.85rem; color: #b9a78b; letter-spacing: 1px; margin-top: 0.3rem; }
+
+    /* progress bar */
+    .progress-wrapper {
+      width: 100%; background: #2a1a1f; height: 16px; border-radius: 40px;
+      border: 1px solid #D4AF37; overflow: hidden; margin: 1.2rem 0 0.5rem;
+    }
+
+    .progress-fill {
+      height: 100%; background: linear-gradient(90deg, #D4AF37, #F5E7A0, #D4AF37);
+      width: 0%; border-radius: 40px; box-shadow: 0 0 15px #D4AF37; transition: width 0.5s ease;
+    }
+
+    /* filter buttons */
+    .filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; margin-bottom: 2.8rem; }
+
+    .filter-btn {
+      background: transparent; border: 1px solid rgba(212, 175, 55, 0.5);
+      color: #D4AF37; padding: 0.65rem 1.8rem; border-radius: 40px;
+      font-family: 'Inter', sans-serif; font-weight: 500; font-size: 0.9rem;
+      letter-spacing: 0.5px; cursor: pointer; transition: all 0.25s;
+      text-transform: uppercase; backdrop-filter: blur(4px);
+    }
+
+    .filter-btn:hover, .filter-btn.active {
+      background: #D4AF37; color: #12070d; font-weight: 700;
+      box-shadow: 0 0 22px #D4AF37; border-color: #D4AF37;
+    }
+
+    /* era grid */
+    .era-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 2rem; margin-bottom: 3.5rem;
+    }
+
+    .award-card {
+      padding: 1.8rem 1.5rem 1.8rem; display: flex; flex-direction: column;
+      position: relative; transition: transform 0.25s, box-shadow 0.3s; border-radius: 30px;
+    }
+
+    .award-card:hover { transform: translateY(-6px); }
+
+    .era-badge {
+      position: absolute; top: 1rem; right: 1.3rem; font-size: 0.7rem;
+      background: rgba(212, 175, 55, 0.2); border: 1px solid #D4AF37;
+      color: #F5E7A0; padding: 0.25rem 0.8rem; border-radius: 30px;
+      letter-spacing: 1px; text-transform: uppercase; font-weight: 600;
+    }
+
+    .era-title { font-size: 1.35rem; font-weight: 700; margin-bottom: 0.25rem; color: #F5E7A0; text-shadow: 0 0 6px #D4AF37; }
+
+    .era-dates {
+      font-size: 0.8rem; color: #c0aa8a; letter-spacing: 0.5px;
+      margin-bottom: 1.2rem; border-bottom: 1px dashed rgba(212, 175, 55, 0.4); padding-bottom: 0.6rem;
+    }
+
+    /* portrait + info row */
+    .leader-row { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+
+    .portrait-slot {
+      position: relative; width: 72px; height: 72px; flex-shrink: 0; border-radius: 50%;
+      border: 2px solid #D4AF37; background: #1f0a14; display: flex; align-items: center;
+      justify-content: center; box-shadow: 0 0 20px rgba(212, 175, 55, 0.5);
+      overflow: hidden; cursor: pointer; transition: 0.2s;
+    }
+
+    .portrait-slot:hover { border-color: #FFE9A7; box-shadow: 0 0 30px #D4AF37; }
+
+    .portrait-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .portrait-placeholder {
+      font-family: 'Cinzel', serif; font-size: 2rem; font-weight: 700;
+      color: #D4AF37; text-transform: uppercase; text-shadow: 0 0 10px rgba(212, 175, 55, 0.7); line-height: 1;
+    }
+
+    .upload-btn {
+      position: absolute; bottom: -2px; right: -2px; background: #D4AF37;
+      border: none; border-radius: 50%; width: 22px; height: 22px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; color: #12070d; cursor: pointer;
+      box-shadow: 0 0 10px #D4AF37; border: 1px solid #12070d;
+      transition: 0.2s; font-weight: bold; z-index: 5;
+    }
+
+    .upload-btn:hover { background: #FFE9A7; transform: scale(1.15); }
+
+    .leader-info { flex: 1; }
+
+    .leader-name { font-family: 'Cinzel', serif; font-size: 1.2rem; font-weight: 700; color: #FFE9A7; line-height: 1.3; }
+
+    .tenure-badge {
+      font-size: 0.7rem; background: rgba(212, 175, 55, 0.15); border-left: 3px solid #D4AF37;
+      padding: 0.2rem 0.6rem; margin-top: 0.25rem; display: inline-block;
+      color: #d4c29a; border-radius: 0 8px 8px 0;
+    }
+
+    /* Assistant Queen Styling */
+    .assistant-block {
+      margin: 0.6rem 0 0.4rem; font-size: 0.85rem; display: flex;
+      flex-wrap: wrap; gap: 0.75rem; align-items: center;
+    }
+
+    .assistant-card {
+      display: inline-flex; align-items: center; gap: 0.6rem;
+      background: rgba(212, 175, 55, 0.1); padding: 0.35rem 0.9rem 0.35rem 0.4rem;
+      border-radius: 40px; border: 1px solid rgba(212, 175, 55, 0.4);
+      cursor: pointer; transition: all 0.2s;
+    }
+
+    .assistant-card:hover {
+      background: rgba(212, 175, 55, 0.22);
+      border-color: #D4AF37;
+      box-shadow: 0 0 15px rgba(212, 175, 55, 0.3);
+    }
+
+    .mini-portrait {
+      position: relative; width: 42px; height: 42px; border-radius: 50%; border: 1.5px solid #D4AF37;
+      background: #1f0a14; display: flex; align-items: center; justify-content: center;
+      font-size: 0.85rem; font-weight: 700; color: #D4AF37; cursor: pointer;
+      overflow: hidden; flex-shrink: 0;
+    }
+
+    .mini-portrait img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .mini-upload-badge {
+      position: absolute; bottom: 0; right: 0; background: #D4AF37; color: #12070d;
+      width: 15px; height: 15px; border-radius: 50%; font-size: 10px; font-weight: 900;
+      display: flex; align-items: center; justify-content: center; border: 1px solid #12070d;
+    }
+
+    .note {
+      font-size: 0.75rem; color: #b9a78b; margin-top: 0.8rem;
+      padding-top: 0.6rem; border-top: 1px solid rgba(212, 175, 55, 0.2);
+      font-style: italic; line-height: 1.5;
+    }
+
+    .current-badge {
+      background: linear-gradient(145deg, #D4AF37, #F5E7A0); color: #12070d;
+      font-weight: 700; font-size: 0.7rem; padding: 0.25rem 1rem;
+      border-radius: 30px; letter-spacing: 1px; text-transform: uppercase;
+      display: inline-block; margin-bottom: 0.6rem; box-shadow: 0 0 25px #D4AF37;
+    }
+
+    /* summary section */
+    .summary-section { margin-top: 2.5rem; padding: 2rem 1.5rem; border-radius: 40px; }
+
+    .summary-title { font-size: 2rem; font-weight: 700; text-align: center; margin-bottom: 0.4rem; }
+    .summary-subtitle { text-align: center; font-size: 0.85rem; color: #D4AF37; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 2rem; }
+
+    .stat-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1.5rem; margin-bottom: 2.5rem;
+    }
+
+    .stat-card {
+      background: rgba(30, 12, 20, 0.7); border-radius: 24px; padding: 1.5rem;
+      border: 1px solid rgba(212, 175, 55, 0.4); text-align: center;
+      transition: transform 0.2s;
+    }
+
+    .stat-card:hover { transform: translateY(-4px); border-color: #D4AF37; }
+
+    .stat-card .name { font-family: 'Cinzel', serif; font-size: 1.2rem; color: #FFE9A7; margin-bottom: 0.3rem; }
+
+    .stat-card .tenure {
+      font-size: 1.7rem; font-weight: 700; color: #D4AF37;
+      text-shadow: 0 0 10px #D4AF37; line-height: 1.2;
+    }
+
+    .stat-card .detail { font-size: 0.8rem; color: #c0aa8a; margin-top: 0.4rem; }
+
+    table {
+      width: 100%; border-collapse: collapse; font-size: 0.9rem;
+      border: 1px solid rgba(212, 175, 55, 0.3); border-radius: 20px; overflow: hidden;
+    }
+
+    th {
+      background: rgba(212, 175, 55, 0.15); font-family: 'Cinzel', serif;
+      font-weight: 600; color: #F5E7A0; padding: 1rem 0.8rem;
+      text-align: left; border-bottom: 1px solid #D4AF37;
+    }
+
+    td { padding: 0.9rem 0.8rem; border-bottom: 1px solid rgba(212, 175, 55, 0.15); color: #e0d2b5; }
+
+    tr:last-child td { border-bottom: none; }
+
+    tr:hover td { background: rgba(212, 175, 55, 0.05); }
+
+    .footer {
+      display: flex; justify-content: center; flex-wrap: wrap; gap: 1.5rem;
+      margin-top: 3rem; padding-top: 2rem; border-top: 1px solid rgba(212, 175, 55, 0.3);
+    }
+
+    .footer-btn {
+      background: transparent; border: 1px solid #D4AF37; color: #D4AF37;
+      padding: 0.8rem 2rem; border-radius: 40px; font-size: 0.9rem;
+      font-weight: 600; letter-spacing: 1px; cursor: pointer;
+      transition: 0.25s; text-transform: uppercase;
+    }
+
+    .footer-btn:hover { background: #D4AF37; color: #12070d; box-shadow: 0 0 25px #D4AF37; }
+
+    @media (max-width: 700px) {
+      body { padding: 1.2rem 0.8rem; }
+      .header h1 { font-size: 2.2rem; letter-spacing: 3px; }
+      .subhead { font-size: 0.8rem; letter-spacing: 2px; padding: 0.4rem 1rem; }
+      .live-value { font-size: 1.4rem; }
+      .award-card { padding: 1.2rem; }
+      .portrait-slot { width: 60px; height: 60px; }
+      .leader-name { font-size: 1rem; }
+      .summary-title { font-size: 1.5rem; }
+    }
+
+    .role-section-label {
+      font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1.5px;
+      color: #D4AF37; font-weight: 600; margin-bottom: 0.4rem;
+    }
+
+    /* ===== NEW: Era toolbar / Add Era ===== */
+    .era-toolbar { display: flex; justify-content: center; margin: -1.6rem 0 2.2rem; }
+    .add-era-btn {
+      background: linear-gradient(145deg, #D4AF37, #F5E7A0); color: #12070d; border: none;
+      padding: 0.75rem 2rem; border-radius: 40px; font-weight: 700; font-size: 0.9rem;
+      letter-spacing: 1px; text-transform: uppercase; cursor: pointer;
+      box-shadow: 0 0 22px rgba(212,175,55,0.55); transition: 0.25s; font-family: 'Inter', sans-serif;
+    }
+    .add-era-btn:hover { transform: translateY(-2px); box-shadow: 0 0 32px #D4AF37; }
+
+    .add-era-tile {
+      min-height: 260px; border-radius: 30px; border: 2px dashed rgba(212,175,55,0.5);
+      background: rgba(25,10,18,0.4); color: #D4AF37; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem;
+      transition: 0.25s; font-family: 'Inter', sans-serif;
+    }
+    .add-era-tile:hover { border-color: #F5E7A0; background: rgba(212,175,55,0.08); box-shadow: 0 0 30px rgba(212,175,55,0.25); }
+    .add-era-plus {
+      width: 64px; height: 64px; border-radius: 50%; border: 2px solid #D4AF37;
+      display: flex; align-items: center; justify-content: center; font-size: 2.2rem; line-height: 1;
+      box-shadow: 0 0 20px rgba(212,175,55,0.4);
+    }
+    .add-era-text { font-family: 'Cinzel', serif; font-size: 1.2rem; font-weight: 700; color: #F5E7A0; }
+    .add-era-sub { font-size: 0.75rem; color: #b9a78b; }
+
+    .era-edit-btn {
+      position: absolute; top: 0.9rem; left: 1rem; width: 28px; height: 28px; border-radius: 50%;
+      background: rgba(18,7,13,0.75); border: 1px solid rgba(212,175,55,0.5); color: #D4AF37;
+      cursor: pointer; font-size: 0.85rem; display: flex; align-items: center; justify-content: center;
+      opacity: 0.55; transition: 0.2s; z-index: 6;
+    }
+    .award-card:hover .era-edit-btn { opacity: 1; }
+    .era-edit-btn:hover { background: #D4AF37; color: #12070d; }
+    .award-card .era-title { padding-left: 2.1rem; padding-right: 3.2rem; }
+
+    /* ===== NEW: Elite member mini profiles ===== */
+    .elite-section { margin-top: 0.9rem; padding-top: 0.8rem; border-top: 1px dashed rgba(192,132,252,0.35); }
+    .elite-label { color: #d8b4fe !important; }
+    .elite-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 0.7rem; }
+    .elite-profile {
+      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.35rem;
+      padding: 0.75rem 0.4rem 0.65rem; border-radius: 18px; cursor: pointer;
+      background: linear-gradient(180deg, rgba(168,85,247,0.14), rgba(25,10,18,0.55));
+      border: 1px solid rgba(192,132,252,0.38); transition: 0.2s;
+    }
+    .elite-profile:hover { transform: translateY(-3px); border-color: #d8b4fe; box-shadow: 0 0 18px rgba(168,85,247,0.35); }
+    .elite-portrait {
+      position: relative; width: 56px; height: 56px; border-radius: 50%; border: 2px solid #c084fc;
+      background: #1f0a14; display: flex; align-items: center; justify-content: center;
+      overflow: hidden; flex-shrink: 0; box-shadow: 0 0 14px rgba(168,85,247,0.45); cursor: pointer;
+    }
+    .elite-portrait img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .elite-portrait .portrait-placeholder { color: #d8b4fe; text-shadow: 0 0 10px rgba(168,85,247,0.7); }
+    .elite-portrait .mini-upload-badge { background: #c084fc; }
+    .elite-name { font-family: 'Cinzel', serif; font-size: 0.82rem; font-weight: 700; color: #f3e8ff; line-height: 1.2; word-break: break-word; }
+    .elite-tag {
+      font-size: 0.6rem; text-transform: uppercase; letter-spacing: 1px; font-weight: 700;
+      color: #e9d5ff; background: rgba(168,85,247,0.25); border: 1px solid rgba(192,132,252,0.45);
+      padding: 0.12rem 0.5rem; border-radius: 20px;
+    }
+
+    /* ===== NEW: Era modal ===== */
+    .era-modal-overlay {
+      position: fixed; inset: 0; background: rgba(5,1,3,0.82); backdrop-filter: blur(6px);
+      display: none; align-items: flex-start; justify-content: center; z-index: 1000;
+      padding: 2rem 1rem; overflow-y: auto;
+    }
+    .era-modal-overlay.open { display: flex; }
+    .era-modal { width: 100%; max-width: 720px; padding: 1.8rem 1.6rem; position: relative; border-radius: 28px; background: rgba(25,10,18,0.96); }
+    .era-modal:hover { transform: none; }
+    .era-modal-close {
+      position: absolute; top: 1rem; right: 1.1rem; background: transparent; border: 1px solid rgba(212,175,55,0.4);
+      color: #D4AF37; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; font-size: 0.95rem;
+    }
+    .era-modal-title { font-size: 1.6rem; margin-bottom: 0.3rem; }
+    .era-modal-hint { font-size: 0.8rem; color: #b9a78b; margin-bottom: 1.2rem; line-height: 1.5; }
+    .modal-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.8rem; }
+    .modal-field { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.72rem; color: #D4AF37; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+    .modal-input {
+      width: 100%; background: rgba(10,3,7,0.75); border: 1px solid rgba(212,175,55,0.35); color: #f3e9d2;
+      border-radius: 12px; padding: 0.6rem 0.8rem; font-family: 'Inter', sans-serif; font-size: 0.88rem;
+      text-transform: none; letter-spacing: normal; font-weight: 400; outline: none; transition: 0.2s;
+    }
+    .modal-input:focus { border-color: #F5E7A0; box-shadow: 0 0 0 3px rgba(212,175,55,0.15); }
+    .modal-input[type="date"] { color-scheme: dark; }
+    textarea.modal-input { resize: vertical; }
+    .modal-section-label {
+      margin: 1.2rem 0 0.55rem; font-family: 'Cinzel', serif; font-size: 0.95rem; color: #F5E7A0;
+      border-bottom: 1px dashed rgba(212,175,55,0.35); padding-bottom: 0.35rem;
+    }
+    .modal-section-label small { font-family: 'Inter', sans-serif; font-size: 0.68rem; color: #b9a78b; }
+    .dyn-list { display: flex; flex-direction: column; gap: 0.5rem; }
+    .dyn-row { display: flex; gap: 0.5rem; align-items: center; }
+    .dyn-row .modal-input { flex: 1; min-width: 0; }
+    .mini-check { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.72rem; color: #c0aa8a; white-space: nowrap; cursor: pointer; }
+    .row-del {
+      width: 32px; height: 32px; flex-shrink: 0; border-radius: 10px; border: 1px solid rgba(244,63,94,0.45);
+      background: rgba(244,63,94,0.12); color: #fda4af; cursor: pointer;
+    }
+    .row-del:hover { background: rgba(244,63,94,0.3); }
+    .mini-add-btn {
+      margin-top: 0.55rem; background: transparent; border: 1px dashed rgba(212,175,55,0.55); color: #D4AF37;
+      padding: 0.45rem 1rem; border-radius: 20px; font-size: 0.78rem; cursor: pointer; font-weight: 600;
+    }
+    .mini-add-btn:hover { background: rgba(212,175,55,0.12); }
+    .live-check {
+      display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 0.8rem; border-radius: 12px;
+      border: 1px solid rgba(212,175,55,0.35); background: rgba(212,175,55,0.08); cursor: pointer;
+      font-size: 0.82rem; color: #F5E7A0; align-self: end;
+    }
+    .live-check input { width: 18px; height: 18px; accent-color: #D4AF37; }
+    .live-check small { color: #b9a78b; font-size: 0.68rem; }
+    .era-modal-actions { display: flex; gap: 0.7rem; margin-top: 1.5rem; flex-wrap: wrap; align-items: center; }
+    .era-modal-actions .footer-btn { padding: 0.65rem 1.4rem; font-size: 0.8rem; }
+    .solid-btn { background: #D4AF37 !important; color: #12070d !important; }
+    .danger-btn { border-color: rgba(244,63,94,0.6) !important; color: #fda4af !important; }
+    .danger-btn:hover { background: rgba(244,63,94,0.85) !important; color: #fff !important; box-shadow: 0 0 20px rgba(244,63,94,0.5) !important; }
+
+    @media (max-width: 600px) {
+      .modal-grid { grid-template-columns: 1fr 1fr; }
+      .modal-grid > * { grid-column: span 2 !important; }
+      .dyn-row { flex-wrap: wrap; }
+      .dyn-row .a-name, .dyn-row .a-tenure { flex: 1 1 100%; }
+      .era-modal { padding: 1.4rem 1rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>Velvet Club</h1>
+    <div class="subhead">Hall of Queens & Leadership Archives (2018–2027)</div>
+  </div>
+
+  <!-- LIVE COUNTERS -->
+  <div class="live-panel">
+    <div class="live-card glass-card">
+      <div class="live-label">Current Era Live Tenure</div>
+      <div class="live-value" id="liveTenureEra6">0Y 0M 0D</div>
+      <div class="live-sub" id="liveTenureSub">Era 6 · from 15 Jan 2023</div>
+    </div>
+    <div class="live-card glass-card">
+      <div class="live-label">Next Election Countdown</div>
+      <div class="live-value" id="electionCountdown">0Y 0M 0D</div>
+      <div class="live-sub" id="electionSub">until 1 March 2027</div>
+    </div>
+    <div class="live-card glass-card" style="flex:2 1 360px;">
+      <div class="live-label" style="text-align:left;" id="progressLabel">Era 6 Progress</div>
+      <div class="progress-wrapper">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:#b9a78b;">
+        <span id="progressStart">15 Jan 2023</span>
+        <span id="progressPercent">0%</span>
+        <span id="progressEnd">1 Mar 2027</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- FILTERS -->
+  <div class="filters">
+    <button class="filter-btn active" data-filter="all">All Eras</button>
+    <button class="filter-btn" data-filter="queens">Queens Only</button>
+    <button class="filter-btn" data-filter="assistants">Assistant Queens</button>
+    <button class="filter-btn" data-filter="current">Current Era 6</button>
+  </div>
+
+  <div class="era-toolbar">
+    <button type="button" class="add-era-btn" id="addEraBtn">➕ Add New Era</button>
+  </div>
+
+  <!-- ERA GRID -->
+  <div class="era-grid" id="eraGrid"></div>
+
+  <!-- SUMMARY SECTION -->
+  <div class="summary-section glass-card">
+    <h2 class="summary-title gold-text" id="summaryTitle">Total Leadership Hall of Fame</h2>
+    <div class="summary-subtitle" id="summarySubtitle">Combined Queen & Assistant Queen Tenure</div>
+    <div class="stat-grid" id="statGrid"></div>
+    <table id="summaryTable">
+      <thead>
+        <tr><th>Leader</th><th>Role(s) & Eras</th><th>Total Tenure</th></tr>
+      </thead>
+      <tbody id="summaryBody"></tbody>
+    </table>
+  </div>
+
+  <!-- FOOTER ACTIONS -->
+  <div class="footer">
+    <button class="footer-btn" id="exportBtn">📸 Save / Export Award Snapshot</button>
+    <button class="footer-btn" id="resetPhotosBtn">🔄 Reset Photos</button>
+    <button class="footer-btn" id="resetErasBtn">♻️ Reset Eras to Default</button>
+     <button class="footer-btn" id="importEraBtn">⬆️ Import Archive</button>
+     <input type="file" id="importEraFile" accept=".json,application/json" style="display:none" />
+  </div>
+</div>
+
+<!-- ADD / EDIT ERA MODAL -->
+<div class="era-modal-overlay" id="eraModal">
+  <form class="era-modal glass-card" id="eraForm" autocomplete="off">
+    <button type="button" class="era-modal-close" id="eraCloseBtn" title="Close">✕</button>
+    <h2 class="gold-text era-modal-title" id="eraModalTitle">Add New Era</h2>
+    <p class="era-modal-hint">Naya era add karein — Queen, Assistant Queens aur Elite Members ke naam likhein. Photos baad mein card par click kar ke upload karein.</p>
+
+    <div class="modal-grid">
+      <label class="modal-field" style="grid-column:span 1;">
+        <span>Era Number</span>
+        <input type="number" min="1" class="modal-input" id="eraNumInput">
+      </label>
+      <label class="modal-field" style="grid-column:span 3;">
+        <span>Era Title *</span>
+        <input type="text" class="modal-input" id="eraTitleInput" placeholder="e.g. Jaat Nia's Second Reign" required>
+      </label>
+      <label class="modal-field" style="grid-column:span 2;">
+        <span>Start Date</span>
+        <input type="date" class="modal-input" id="eraStartInput">
+      </label>
+      <label class="modal-field" style="grid-column:span 2;">
+        <span>End Date / Next Election</span>
+        <input type="date" class="modal-input" id="eraEndInput">
+      </label>
+      <label class="modal-field" style="grid-column:span 4;">
+        <span>Dates Text (optional — khali chhorein to auto banega)</span>
+        <input type="text" class="modal-input" id="eraDatesInput" placeholder="e.g. 1 March 2027 – 1 March 2029">
+      </label>
+    </div>
+
+    <div class="modal-section-label">👑 Queen</div>
+    <div class="modal-grid">
+      <label class="modal-field" style="grid-column:span 2;">
+        <span>Queen Name *</span>
+        <input type="text" class="modal-input" id="eraQueenInput" placeholder="Queen ka naam" required>
+      </label>
+      <label class="modal-field" style="grid-column:span 2;">
+        <span>Queen Tenure (optional)</span>
+        <input type="text" class="modal-input" id="eraQueenTenureInput" placeholder="LIVE / 1 Year, 2 Months">
+      </label>
+    </div>
+
+    <div class="modal-section-label">🤝 Assistant Queens</div>
+    <div id="eraAssistList" class="dyn-list"></div>
+    <button type="button" class="mini-add-btn" id="addAssistRowBtn">+ Add Assistant Queen</button>
+
+    <div class="modal-section-label">💎 Elite Members <small>(sirf naam — koi years show nahi honge)</small></div>
+    <div id="eraEliteList" class="dyn-list"></div>
+    <button type="button" class="mini-add-btn" id="addEliteRowBtn">+ Add Elite Member</button>
+
+    <div class="modal-grid" style="margin-top:1rem;">
+      <label class="modal-field" style="grid-column:span 4;">
+        <span>Note (optional)</span>
+        <textarea class="modal-input" id="eraNoteInput" rows="2" placeholder="Is era ke baare mein koi note..."></textarea>
+      </label>
+      <label class="modal-field" style="grid-column:span 2;">
+        <span>Total Months (optional — auto from dates)</span>
+        <input type="number" step="0.1" min="0" class="modal-input" id="eraMonthsInput" placeholder="e.g. 11.5">
+      </label>
+      <label class="live-check" style="grid-column:span 2;">
+        <input type="checkbox" id="eraLiveInput">
+        <span>Set as Current <b>LIVE</b> Era<br><small>Pichla live era automatically band ho jayega</small></span>
+      </label>
+    </div>
+
+    <div class="era-modal-actions">
+      <button type="button" class="footer-btn danger-btn" id="eraDeleteBtn">🗑 Delete Era</button>
+      <div style="flex:1"></div>
+      <button type="button" class="footer-btn" id="eraCancelBtn">Cancel</button>
+      <button type="submit" class="footer-btn solid-btn">💾 Save Era</button>
+    </div>
+  </form>
+</div>
+
+<script>
+  (function() {
+    // ---------- DEFAULT DATA ----------
+    function createDefaultEras() {
+      return [
+        {
+          id: 'era1', eraNum: 1, title: 'The First Rule',
+          dates: '18 July 2018 – February 2019',
+          startDate: '2018-07-18', endDate: '2019-02-01', months: 6.5,
+          queen: 'Amisha', queenTenure: '~6.5 Months',
+          assistants: [{ name: 'Jaat Nia', tenure: '~6.5 Months', resigned: false }],
+          elites: [],
+          note: 'Initial foundational governance era before system restructuring.',
+          isCurrent: false
+        },
+        {
+          id: 'era2', eraNum: 2, title: "Nitu's First Reign",
+          dates: 'February 2019 – September 2020',
+          startDate: '2019-02-01', endDate: '2020-09-01', months: 19,
+          queen: 'Nitu', queenTenure: '1 Year, 7 Months',
+          assistants: [
+            { name: 'Fatma Sana', tenure: 'Resigned', resigned: true },
+            { name: 'Jaat Nia', tenure: '1 Year, 7 Months', resigned: false }
+          ],
+          elites: [],
+          note: 'Fatma Sana resigned & exited club.',
+          isCurrent: false
+        },
+        {
+          id: 'era3', eraNum: 3, title: "Aarhohi's Reign",
+          dates: 'September 2020 – July 2021',
+          startDate: '2020-09-01', endDate: '2021-07-01', months: 10,
+          queen: 'Aarhohi', queenTenure: '10 Months',
+          assistants: [
+            { name: 'Jaat Nia', tenure: '10 Months', resigned: false },
+            { name: 'Amisha', tenure: '10 Months', resigned: false }
+          ],
+          elites: [],
+          note: 'Aarhohi resigned from the club after stepping down.',
+          isCurrent: false
+        },
+        {
+          id: 'era4', eraNum: 4, title: "Aakriti Shah's Reign",
+          dates: 'July 2021 – February 2022',
+          startDate: '2021-07-01', endDate: '2022-02-01', months: 7,
+          queen: 'Aakriti Shah', queenTenure: '7 Months',
+          assistants: [{ name: 'Nitu', tenure: '7 Months', resigned: false }],
+          elites: [],
+          note: '',
+          isCurrent: false
+        },
+        {
+          id: 'era5', eraNum: 5, title: 'Nitu & Jaat Nia Alliance',
+          dates: 'February 2022 – 15 January 2023',
+          startDate: '2022-02-01', endDate: '2023-01-15', months: 11.5,
+          queen: 'Nitu', queenTenure: '~11.5 Months',
+          assistants: [
+            { name: 'Jaat Nia', tenure: '~11.5 Months', resigned: false },
+            { name: 'Pooja Tanwar', tenure: '~11.5 Months', resigned: false }
+          ],
+          elites: [],
+          note: '',
+          isCurrent: false
+        },
+        {
+          id: 'era6', eraNum: 6, title: 'Current Management & Formal Committee Era',
+          dates: '15 January 2023 – 1 March 2027',
+          startDate: '2023-01-15', endDate: '2027-03-01', months: null,
+          queen: 'Jaat Nia', queenTenure: 'LIVE',
+          assistants: [
+            { name: 'Preeti', tenure: 'LIVE', resigned: false },
+            { name: 'Prachi', tenure: 'LIVE', resigned: false }
+          ],
+          elites: ['Vidhi', 'Nidhi', 'Rani Chidiya'],
+          note: 'Formal Committee governance under Owner Ahtisham. Elite Roster: Vidhi, Nidhi, Rani Chidiya (first-time Elites); Muskan Baby transitioned from Elite to 3.5 rating.',
+          isCurrent: true
+        }
+      ];
+    }
+
+    let eras = createDefaultEras();
+    let currentFilter = 'all';
+
+    // ---------- INDEXED DB (Photos + Eras) ----------
+    const DB_NAME = 'VelvetClubPhotoDB';
+    const DB_VERSION = 2;
+    const STORE_NAME = 'portraits';     // leaderName -> photo dataURL
+    const ARCHIVE_STORE = 'archive';    // 'eras' -> eras array
+    const ERAS_LS_KEY = 'velvet_queens_eras_v1';
+    let photoCache = {};
+    let dbPromise = null;
+
+    /* MANAGEMENT-ONLY edit gate (same role system as gateway mgmt view) */
+    const MC_IS_MGMT = (() => { try { const Vx = (window.parent.VS || window.VS); const sx = Vx && Vx.session && Vx.session.read ? Vx.session.read() : null; return !!(sx && sx.isManagement); } catch (e) { return false; } })();
+
+    function openDB() {
+      if (dbPromise) return dbPromise;
+      dbPromise = new Promise((resolve, reject) => {
+        try {
+          const req = indexedDB.open(DB_NAME);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
+            if (!db.objectStoreNames.contains(ARCHIVE_STORE)) db.createObjectStore(ARCHIVE_STORE);
+          };
+          req.onsuccess = () => {
+            const db = req.result;
+            db.onversionchange = () => { db.close(); dbPromise = null; };
+            resolve(db);
+          };
+          req.onerror = () => reject(req.error);
+        } catch (err) {
+          reject(err);
+        }
+      });
+      dbPromise.catch(() => { dbPromise = null; });
+      return dbPromise;
+    }
+
+    async function loadAllPhotosFromDB() {
+      try {
+        const db = await openDB();
+        return new Promise((resolve) => {
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const store = tx.objectStore(STORE_NAME);
+          const req = store.openCursor();
+          const map = {};
+          req.onsuccess = (e) => {
+            const cursor = e.target.result;
+            if (cursor) {
+              map[cursor.key] = cursor.value;
+              cursor.continue();
+            } else {
+              photoCache = map;
+              resolve(map);
+            }
+          };
+          req.onerror = () => resolve({});
+        });
+      } catch (err) {
+        console.error('IndexedDB load error:', err);
+        return {};
+      }
+    }
+
+    async function savePhotoToDB(leaderName, dataUrl) {
+      const key = leaderName.trim().toLowerCase();
+      photoCache[key] = dataUrl;
+      try {
+        const db = await openDB();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(dataUrl, key); (window.parent.VS||window.VS)&&window.parent.VS.cloud&&window.parent.VS.cloud.markDirty("VelvetClubPhotoDB");
+      } catch (err) {
+        console.error('IndexedDB save error:', err);
+      }
+    }
+
+    async function clearAllPhotosDB() {
+      photoCache = {};
+      try {
+        const db = await openDB();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).clear(); (window.parent.VS||window.VS)&&window.parent.VS.cloud&&window.parent.VS.cloud.markDirty("VelvetClubPhotoDB");
+      } catch (err) {
+        console.error('IndexedDB clear error:', err);
+      }
+    }
+
+    function getLeaderPhoto(leaderName) {
+      return photoCache[leaderName.trim().toLowerCase()] || null;
+    }
+
+    function normalizeEras(list) {
+      if (!Array.isArray(list)) return null;
+      return list.map((e, i) => ({
+        id: e.id || ('era-' + Date.now() + '-' + i),
+        eraNum: Number(e.eraNum) || i + 1,
+        title: e.title || 'Untitled Era',
+        dates: e.dates || '',
+        startDate: e.startDate || '',
+        endDate: e.endDate || '',
+        months: (typeof e.months === 'number' && !isNaN(e.months)) ? e.months : null,
+        queen: e.queen || 'Unknown',
+        queenTenure: e.queenTenure || '',
+        assistants: (e.assistants || []).map((a, idx) =>
+          typeof a === 'string'
+            ? { name: a, tenure: (e.assistantTenures || [])[idx] || '', resigned: /resign/i.test((e.assistantTenures || [])[idx] || '') }
+            : { name: a.name || '', tenure: a.tenure || '', resigned: !!a.resigned }
+        ).filter((a) => a.name.trim()),
+        elites: (e.elites || []).map((x) => (typeof x === 'string' ? x : (x && x.name) || '')).filter((x) => x.trim()),
+        note: e.note || '',
+        isCurrent: !!e.isCurrent
+      }));
+    }
+
+    async function loadErasFromStorage() {
+      // 1) IndexedDB
+      try {
+        const db = await openDB();
+        const saved = await new Promise((resolve) => {
+          const req = db.transaction(ARCHIVE_STORE, 'readonly').objectStore(ARCHIVE_STORE).get('eras');
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        });
+        const norm = normalizeEras(saved);
+        if (norm && norm.length) { eras = norm; return; }
+      } catch (err) {
+        console.warn('Eras IDB load failed:', err);
+      }
+      // 2) localStorage backup
+      try {
+        const raw = localStorage.getItem(ERAS_LS_KEY);
+        const norm = raw ? normalizeEras(JSON.parse(raw)) : null;
+        if (norm && norm.length) { eras = norm; return; }
+      } catch (err) {}
+      eras = createDefaultEras();
+    }
+
+    async function saveErasToStorage() {
+      const plain = JSON.parse(JSON.stringify(eras));
+      try { localStorage.setItem(ERAS_LS_KEY, JSON.stringify(plain)); } catch (err) {}
+      try {
+        const db = await openDB();
+        await new Promise((resolve) => {
+          const tx = db.transaction(ARCHIVE_STORE, 'readwrite');
+          tx.objectStore(ARCHIVE_STORE).put(plain, 'eras'); (window.parent.VS||window.VS)&&window.parent.VS.cloud&&window.parent.VS.cloud.markDirty("VelvetClubPhotoDB");
+          tx.oncomplete = resolve;
+          tx.onerror = resolve;
+          tx.onabort = resolve;
+        });
+      } catch (err) {
+        console.error('Eras IDB save failed:', err);
+      }
+    }
+
+    // ---------- UTILITY DATE FUNCTIONS ----------
+    function getToday() { return new Date(); }
+
+    function dateDiff(start, end) {
+      let years = end.getFullYear() - start.getFullYear();
+      let months = end.getMonth() - start.getMonth();
+      let days = end.getDate() - start.getDate();
+      if (days < 0) {
+        months--;
+        const prevMonth = new Date(end.getFullYear(), end.getMonth(), 0);
+        days += prevMonth.getDate();
+      }
+      if (months < 0) { years--; months += 12; }
+      return { years, months, days };
+    }
+
+    function parseISO(str) {
+      if (!str) return null;
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str);
+      if (!m) return null;
+      return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    }
+
+    function prettyDate(str) {
+      const d = parseISO(str);
+      if (!d) return '';
+      return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    }
+
+    function shortDate(str) {
+      const d = parseISO(str);
+      if (!d) return '';
+      return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function monthsBetween(start, end) {
+      if (!start || !end || end <= start) return 0;
+      const d = dateDiff(start, end);
+      return d.years * 12 + d.months + d.days / 30.44;
+    }
+
+    function monthsToText(months) {
+      if (!months || months <= 0) return '0 Months';
+      const y = Math.floor(months / 12);
+      const m = Math.round(months % 12);
+      const parts = [];
+      if (y) parts.push(y + (y === 1 ? ' Year' : ' Years'));
+      if (m) parts.push(m + (m === 1 ? ' Month' : ' Months'));
+      return parts.join(', ') || '< 1 Month';
+    }
+
+    function getCurrentEra() {
+      return eras.find((e) => e.isCurrent) || null;
+    }
+
+    function getEraMonths(era) {
+      if (era.isCurrent) {
+        const s = parseISO(era.startDate);
+        const today = getToday();
+        return s && today > s ? monthsBetween(s, today) : 0;
+      }
+      if (typeof era.months === 'number' && era.months > 0) return era.months;
+      return monthsBetween(parseISO(era.startDate), parseISO(era.endDate));
+    }
+
+    function getLiveTenure() {
+      const era = getCurrentEra();
+      const start = era ? parseISO(era.startDate) : null;
+      const today = getToday();
+      if (!start || today < start) return { years: 0, months: 0, days: 0 };
+      return dateDiff(start, today);
+    }
+
+    function getElectionCountdown() {
+      const era = getCurrentEra();
+      const target = era ? parseISO(era.endDate) : null;
+      const today = getToday();
+      if (!target || today > target) return { years: 0, months: 0, days: 0 };
+      return dateDiff(today, target);
+    }
+
+    function getLiveProgress() {
+      const era = getCurrentEra();
+      const start = era ? parseISO(era.startDate) : null;
+      const end = era ? parseISO(era.endDate) : null;
+      const today = getToday();
+      if (!start || !end || end <= start) return 0;
+      if (today <= start) return 0;
+      if (today >= end) return 100;
+      return Math.min(100, Math.max(0, ((today - start) / (end - start)) * 100));
+    }
+
+    // ---------- RENDER LIVE COUNTERS ----------
+    function updateLiveCounters() {
+      const era = getCurrentEra();
+      const tenure = getLiveTenure();
+      document.getElementById('liveTenureEra6').textContent = `${tenure.years}Y ${tenure.months}M ${tenure.days}D`;
+      document.getElementById('liveTenureSub').textContent = era
+        ? `Era ${era.eraNum}${era.startDate ? ' · from ' + shortDate(era.startDate) : ''}`
+        : 'No live era set';
+
+      const cd = getElectionCountdown();
+      document.getElementById('electionCountdown').textContent = `${cd.years}Y ${cd.months}M ${cd.days}D`;
+      document.getElementById('electionSub').textContent = era && era.endDate
+        ? `until ${prettyDate(era.endDate)}`
+        : 'Election date not set';
+
+      const pct = getLiveProgress();
+      document.getElementById('progressFill').style.width = pct + '%';
+      document.getElementById('progressPercent').textContent = pct.toFixed(1) + '%';
+      document.getElementById('progressLabel').textContent = era ? `Era ${era.eraNum} Progress` : 'Era Progress';
+      document.getElementById('progressStart').textContent = era && era.startDate ? shortDate(era.startDate) : '—';
+      document.getElementById('progressEnd').textContent = era && era.endDate ? shortDate(era.endDate) : '—';
+
+      const curBtn = document.querySelector('.filter-btn[data-filter="current"]');
+      if (curBtn) curBtn.textContent = era ? `Current Era ${era.eraNum}` : 'Current Era';
+    }
+
+    // ---------- RENDER HELPERS ----------
+    function getInitials(name) {
+      return name.trim().split(/\s+/).map(w => w[0] || '').join('').toUpperCase().slice(0, 2);
+    }
+
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function createPortrait(leaderName, size = 'large') {
+      const wrapper = document.createElement('div');
+      wrapper.className = size === 'large' ? 'portrait-slot' : (size === 'elite' ? 'elite-portrait' : 'mini-portrait');
+      wrapper.dataset.leader = leaderName.trim().toLowerCase();
+      wrapper.dataset.size = size;
+      wrapper.title = `Click to upload photo for ${leaderName}`;
+      fillPortrait(wrapper, leaderName, getLeaderPhoto(leaderName), size);
+
+      wrapper.addEventListener('click', (e) => {
+        e.stopPropagation();
+        triggerUpload(leaderName);
+      });
+
+      return wrapper;
+    }
+
+    function fillPortrait(wrapper, leaderName, photo, size) {
+      wrapper.innerHTML = '';
+      if (photo) {
+        const img = document.createElement('img');
+        img.src = photo;
+        img.alt = leaderName;
+        wrapper.appendChild(img);
+      } else {
+        const ph = document.createElement('span');
+        ph.className = 'portrait-placeholder';
+        ph.textContent = getInitials(leaderName);
+        ph.style.fontSize = size === 'large' ? '2rem' : (size === 'elite' ? '1.15rem' : '0.85rem');
+        wrapper.appendChild(ph);
+      }
+
+      if (size === 'large') {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'upload-btn';
+        btn.textContent = '↑';
+        btn.title = 'Upload Photo';
+        wrapper.appendChild(btn);
+      } else {
+        const badge = document.createElement('span');
+        badge.className = 'mini-upload-badge';
+        badge.textContent = '+';
+        wrapper.appendChild(badge);
+      }
+    }
+
+    // compress photos so IndexedDB stays fast
+    function compressImage(file, maxSize = 520) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > h && w > maxSize) { h *= maxSize / w; w = maxSize; }
+            else if (h > maxSize) { w *= maxSize / h; h = maxSize; }
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(w);
+            canvas.height = Math.round(h);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.85));
+          };
+          img.onerror = () => resolve(ev.target.result);
+          img.src = ev.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function triggerUpload(leaderName) { if (!MC_IS_MGMT) return; /* sirf management photo upload kar sakta hai */
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/*';
+      input.onchange = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const dataUrl = await compressImage(file);
+        await savePhotoToDB(leaderName, dataUrl);
+        const key = leaderName.trim().toLowerCase();
+        // Update all portraits of this person (Queen, Assistant & Elite slots)
+        document.querySelectorAll('[data-leader]').forEach(el => {
+          if (el.dataset.leader === key) fillPortrait(el, leaderName, dataUrl, el.dataset.size || 'mini');
+        });
+      };
+      input.click();
+    }
+
+    // ---------- RENDER ERA CARDS ----------
+    function renderEraCards() {
+      const grid = document.getElementById('eraGrid');
+      grid.innerHTML = '';
+
+      const sorted = [...eras].sort((a, b) => a.eraNum - b.eraNum);
+
+      sorted.forEach(era => {
+        const card = document.createElement('div');
+        card.className = 'award-card glass-card';
+        card.dataset.era = era.id;
+        card.dataset.eraNum = era.eraNum;
+        card.dataset.current = era.isCurrent;
+
+        // edit button (management-only)
+        if (MC_IS_MGMT) {
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'era-edit-btn';
+        editBtn.title = 'Edit this Era';
+        editBtn.textContent = '✎';
+        editBtn.addEventListener('click', () => openEraModal(era.id));
+        card.appendChild(editBtn);
+        }
+
+        if (era.isCurrent) {
+          const badge = document.createElement('div');
+          badge.className = 'era-badge';
+          badge.textContent = 'LIVE';
+          badge.style.background = '#D4AF37';
+          badge.style.color = '#12070d';
+          badge.style.fontWeight = '700';
+          card.appendChild(badge);
+        }
+
+        const title = document.createElement('div');
+        title.className = 'era-title';
+        title.textContent = `Era ${era.eraNum}: ${era.title}`;
+        card.appendChild(title);
+
+        const datesEl = document.createElement('div');
+        datesEl.className = 'era-dates';
+        datesEl.textContent = era.dates || autoDatesText(era);
+        card.appendChild(datesEl);
+
+        if (era.isCurrent) {
+          const currentBadge = document.createElement('div');
+          currentBadge.className = 'current-badge';
+          currentBadge.textContent = 'CURRENT REIGNING ERA — LIVE';
+          card.appendChild(currentBadge);
+        }
+
+        // ---- QUEEN SECTION ----
+        const queenSection = document.createElement('div');
+        queenSection.className = 'queen-section';
+        queenSection.innerHTML = `<div class="role-section-label">👑 QUEEN</div>`;
+
+        const queenRow = document.createElement('div');
+        queenRow.className = 'leader-row';
+        const queenPortrait = createPortrait(era.queen, 'large');
+        const queenInfo = document.createElement('div');
+        queenInfo.className = 'leader-info';
+        const qTenure = era.queenTenure || (era.isCurrent ? 'LIVE' : monthsToText(getEraMonths(era)));
+        queenInfo.innerHTML = `
+          <div class="leader-name">${escapeHtml(era.queen)}</div>
+          <div class="tenure-badge">${escapeHtml(qTenure)}</div>
+        `;
+        queenRow.appendChild(queenPortrait);
+        queenRow.appendChild(queenInfo);
+        queenSection.appendChild(queenRow);
+        card.appendChild(queenSection);
+
+        // ---- ASSISTANT QUEENS SECTION ----
+        if (era.assistants.length > 0) {
+          const assistSection = document.createElement('div');
+          assistSection.className = 'assistant-section';
+          assistSection.innerHTML = `<div class="role-section-label">🤝 ASSISTANT QUEENS (Click to upload photo)</div>`;
+
+          const assistBlock = document.createElement('div');
+          assistBlock.className = 'assistant-block';
+
+          era.assistants.forEach((a) => {
+            const chip = document.createElement('div');
+            chip.className = 'assistant-card';
+            chip.title = `Upload photo for ${a.name}`;
+            chip.addEventListener('click', () => triggerUpload(a.name));
+
+            const miniPortrait = createPortrait(a.name, 'mini');
+            const infoWrap = document.createElement('div');
+            infoWrap.style.display = 'flex';
+            infoWrap.style.flexDirection = 'column';
+
+            const nameSpan = document.createElement('span');
+            nameSpan.textContent = a.name;
+            nameSpan.style.fontSize = '0.88rem';
+            nameSpan.style.fontWeight = '600';
+            nameSpan.style.color = '#FFE9A7';
+            infoWrap.appendChild(nameSpan);
+
+            const tenText = a.tenure || (a.resigned ? 'Resigned' : (era.isCurrent ? 'LIVE' : ''));
+            if (tenText) {
+              const tenSpan = document.createElement('span');
+              tenSpan.textContent = tenText;
+              tenSpan.style.fontSize = '0.7rem';
+              tenSpan.style.color = '#c0aa8a';
+              infoWrap.appendChild(tenSpan);
+            }
+
+            chip.appendChild(miniPortrait);
+            chip.appendChild(infoWrap);
+            assistBlock.appendChild(chip);
+          });
+          assistSection.appendChild(assistBlock);
+          card.appendChild(assistSection);
+        }
+
+        // ---- ELITE MEMBERS SECTION (mini profiles, no tenure / years) ----
+        if (era.elites && era.elites.length > 0) {
+          const eliteSection = document.createElement('div');
+          eliteSection.className = 'elite-section';
+          eliteSection.innerHTML = `<div class="role-section-label elite-label">💎 ELITE MEMBERS</div>`;
+
+          const eliteGrid = document.createElement('div');
+          eliteGrid.className = 'elite-grid';
+
+          era.elites.forEach((name) => {
+            const prof = document.createElement('div');
+            prof.className = 'elite-profile';
+            prof.title = `Upload photo for ${name}`;
+            prof.addEventListener('click', () => triggerUpload(name));
+
+            prof.appendChild(createPortrait(name, 'elite'));
+
+            const nm = document.createElement('div');
+            nm.className = 'elite-name';
+            nm.textContent = name;
+            prof.appendChild(nm);
+
+            const tag = document.createElement('div');
+            tag.className = 'elite-tag';
+            tag.textContent = 'Elite Member';
+            prof.appendChild(tag);
+
+            eliteGrid.appendChild(prof);
+          });
+
+          eliteSection.appendChild(eliteGrid);
+          card.appendChild(eliteSection);
+        }
+
+        if (era.note) {
+          const noteEl = document.createElement('div');
+          noteEl.className = 'note';
+          noteEl.textContent = era.note;
+          card.appendChild(noteEl);
+        }
+
+        grid.appendChild(card);
+      });
+
+      // "Add New Era" tile at the end of the grid (management-only)
+      if (MC_IS_MGMT) {
+      const addTile = document.createElement('button');
+      addTile.type = 'button';
+      addTile.className = 'add-era-tile';
+      addTile.innerHTML = `<span class="add-era-plus">+</span><span class="add-era-text">Add New Era</span><span class="add-era-sub">New Queen, Assistant Queens & Elite Members</span>`;
+      addTile.addEventListener('click', () => openEraModal(null));
+      grid.appendChild(addTile);
+      }
+    }
+
+    function autoDatesText(era) {
+      const s = prettyDate(era.startDate);
+      const e = prettyDate(era.endDate);
+      if (s && e) return `${s} – ${e}`;
+      if (s) return `${s} – Present`;
+      return '';
+    }
+
+    // ---------- SUMMARY DATA (computed from all eras, incl. newly added) ----------
+    function formatEraList(nums) {
+      const sorted = [...nums].sort((a, b) => a - b);
+      if (sorted.length === 1) return `Era ${sorted[0]}`;
+      const last = sorted.pop();
+      return `Eras ${sorted.join(', ')} & ${last}`;
+    }
+
+    function buildPeopleStats() {
+      const people = {};
+      const firstEraNum = Math.min(...eras.map((e) => e.eraNum));
+      function get(name) {
+        const key = name.trim().toLowerCase();
+        if (!people[key]) {
+          people[key] = {
+            name: name.trim(), queenEras: [], assistEras: [], resignedEras: [],
+            queenMonths: 0, assistMonths: 0, liveQueen: false, liveAssist: false
+          };
+        }
+        return people[key];
+      }
+      eras.forEach((era) => {
+        const months = getEraMonths(era);
+        if (era.queen && era.queen.trim()) {
+          const p = get(era.queen);
+          p.queenEras.push(era.eraNum);
+          p.queenMonths += months;
+          if (era.isCurrent) p.liveQueen = true;
+        }
+        era.assistants.forEach((a) => {
+          const p = get(a.name);
+          p.assistEras.push(era.eraNum);
+          if (a.resigned) {
+            p.resignedEras.push(era.eraNum);
+          } else {
+            p.assistMonths += months;
+          }
+          if (era.isCurrent && !a.resigned) p.liveAssist = true;
+        });
+      });
+      return { list: Object.values(people), firstEraNum };
+    }
+
+    function queenRoleText(p, firstEraNum) {
+      const n = p.queenEras.length;
+      if (p.liveQueen && n === 1) return `Current Reigning Queen (${formatEraList(p.queenEras)} — LIVE)`;
+      let label = n > 1 ? `${n}-Time Queen` : (p.queenEras[0] === firstEraNum ? 'First Queen' : 'Queen');
+      return `${label} (${formatEraList(p.queenEras)}${p.liveQueen ? ' — LIVE' : ''})`;
+    }
+
+    function assistRoleText(p) {
+      const n = p.assistEras.length;
+      const allResigned = p.resignedEras.length === n;
+      if (p.liveAssist && n === 1) return `Current Assistant Queen (${formatEraList(p.assistEras)} — LIVE)`;
+      if (allResigned) return `Assistant Queen (${formatEraList(p.assistEras)} — Resigned)`;
+      const label = n > 1 ? `${n}-Time Assistant Queen` : 'Assistant Queen';
+      return `${label} (${formatEraList(p.assistEras)}${p.liveAssist ? ' — LIVE' : ''})`;
+    }
+
+    function getQueensOnlyData() {
+      const { list, firstEraNum } = buildPeopleStats();
+      return list.filter((p) => p.queenEras.length).map((p) => ({
+        name: p.name, role: queenRoleText(p, firstEraNum), totalMonths: p.queenMonths,
+        isLive: p.liveQueen, resignedOnly: false
+      }));
+    }
+
+    function getAssistantsOnlyData() {
+      const { list } = buildPeopleStats();
+      return list.filter((p) => p.assistEras.length).map((p) => ({
+        name: p.name, role: assistRoleText(p), totalMonths: p.assistMonths,
+        isLive: p.liveAssist, resignedOnly: p.resignedEras.length === p.assistEras.length
+      }));
+    }
+
+    function getCombinedSummaryData() {
+      const { list, firstEraNum } = buildPeopleStats();
+      return list.map((p) => {
+        const parts = [];
+        if (p.queenEras.length) parts.push(queenRoleText(p, firstEraNum));
+        if (p.assistEras.length) parts.push(assistRoleText(p));
+        return {
+          name: p.name, role: parts.join(' + '),
+          totalMonths: p.queenMonths + p.assistMonths,
+          isLive: p.liveQueen || p.liveAssist,
+          resignedOnly: !p.queenEras.length && p.resignedEras.length === p.assistEras.length
+        };
+      });
+    }
+
+    function formatMonthsToYMD(months, resignedOnly) {
+      if (resignedOnly) return 'Resigned';
+      if (!months || months <= 0) return '0Y 0M 0D';
+      const years = Math.floor(months / 12);
+      const remainingMonths = Math.floor(months % 12);
+      const days = Math.round((months % 1) * 30.44);
+      return `${years}Y ${remainingMonths}M ${days}D`;
+    }
+
+    function renderSummary(filter = 'all') {
+      const statGrid = document.getElementById('statGrid');
+      const summaryBody = document.getElementById('summaryBody');
+      const summaryTitle = document.getElementById('summaryTitle');
+      const summarySubtitle = document.getElementById('summarySubtitle');
+
+      statGrid.innerHTML = '';
+      summaryBody.innerHTML = '';
+
+      let data = [];
+      if (filter === 'queens') {
+        summaryTitle.textContent = '👑 Queens Reign Hall of Fame';
+        summarySubtitle.textContent = 'Exclusive Tenure as Club Queen';
+        data = getQueensOnlyData();
+      } else if (filter === 'assistants') {
+        summaryTitle.textContent = '🤝 Assistant Queens Hall of Fame';
+        summarySubtitle.textContent = 'Exclusive Tenure as Assistant Queen';
+        data = getAssistantsOnlyData();
+      } else {
+        summaryTitle.textContent = 'Total Leadership Hall of Fame';
+        summarySubtitle.textContent = 'Combined Queen & Assistant Queen Tenure';
+        data = getCombinedSummaryData();
+      }
+
+      data.sort((a, b) => b.totalMonths - a.totalMonths);
+
+      data.forEach(item => {
+        const tenure = formatMonthsToYMD(item.totalMonths, item.resignedOnly);
+        const card = document.createElement('div');
+        card.className = 'stat-card';
+        card.innerHTML = `
+          <div class="name">${escapeHtml(item.name)}</div>
+          <div class="tenure">${tenure}</div>
+          <div class="detail">${escapeHtml(item.role)}</div>
+        `;
+        statGrid.appendChild(card);
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td style="font-weight:600;color:#FFE9A7;">${escapeHtml(item.name)}</td>
+          <td>${escapeHtml(item.role)}</td>
+          <td style="font-weight:700;color:#D4AF37;">${tenure}</td>
+        `;
+        summaryBody.appendChild(tr);
+      });
+    }
+
+    // ---------- FILTERS ----------
+    function applyFilter(filter) {
+      currentFilter = filter;
+      const cards = document.querySelectorAll('.award-card');
+      cards.forEach(card => {
+        const isCurrent = card.dataset.current === 'true';
+        const queenSection = card.querySelector('.queen-section');
+        const assistSection = card.querySelector('.assistant-section');
+        const eliteSection = card.querySelector('.elite-section');
+
+        if (filter === 'all') {
+          card.style.display = '';
+          if (queenSection) queenSection.style.display = '';
+          if (assistSection) assistSection.style.display = '';
+          if (eliteSection) eliteSection.style.display = '';
+        } else if (filter === 'queens') {
+          card.style.display = '';
+          if (queenSection) queenSection.style.display = '';
+          if (assistSection) assistSection.style.display = 'none';
+          if (eliteSection) eliteSection.style.display = 'none';
+        } else if (filter === 'assistants') {
+          card.style.display = '';
+          if (queenSection) queenSection.style.display = 'none';
+          if (assistSection) assistSection.style.display = '';
+          if (eliteSection) eliteSection.style.display = 'none';
+          if (!assistSection) card.style.display = 'none';
+        } else if (filter === 'current') {
+          card.style.display = isCurrent ? '' : 'none';
+          if (queenSection) queenSection.style.display = '';
+          if (assistSection) assistSection.style.display = '';
+          if (eliteSection) eliteSection.style.display = '';
+        }
+      });
+
+      renderSummary(filter);
+    }
+
+    function setupFilters() {
+      const buttons = document.querySelectorAll('.filter-btn');
+      buttons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          buttons.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          applyFilter(btn.dataset.filter);
+        });
+      });
+    }
+
+    function refreshAll() {
+      updateLiveCounters();
+      renderEraCards();
+      applyFilter(currentFilter);
+    }
+
+    // ---------- ADD / EDIT ERA MODAL ----------
+    let editingEraId = null;
+
+    function addAssistantRow(name = '', tenure = '', resigned = false) {
+      const list = document.getElementById('eraAssistList');
+      const row = document.createElement('div');
+      row.className = 'dyn-row';
+      row.innerHTML = `
+        <input type="text" class="modal-input a-name" placeholder="Assistant Queen name" value="${escapeHtml(name)}">
+        <input type="text" class="modal-input a-tenure" placeholder="Tenure (optional e.g. LIVE / 8 Months)" value="${escapeHtml(tenure)}">
+        <label class="mini-check" title="Resigned"><input type="checkbox" class="a-resigned" ${resigned ? 'checked' : ''}> Resigned</label>
+        <button type="button" class="row-del" title="Remove">✕</button>
+      `;
+      row.querySelector('.row-del').addEventListener('click', () => row.remove());
+      list.appendChild(row);
+    }
+
+    function addEliteRow(name = '') {
+      const list = document.getElementById('eraEliteList');
+      const row = document.createElement('div');
+      row.className = 'dyn-row';
+      row.innerHTML = `
+        <input type="text" class="modal-input e-name" placeholder="Elite member name" value="${escapeHtml(name)}">
+        <button type="button" class="row-del" title="Remove">✕</button>
+      `;
+      row.querySelector('.row-del').addEventListener('click', () => row.remove());
+      list.appendChild(row);
+    }
+
+    function openEraModal(eraId) {
+      editingEraId = eraId;
+      const era = eraId ? eras.find((e) => e.id === eraId) : null;
+      const nextNum = eras.length ? Math.max(...eras.map((e) => e.eraNum)) + 1 : 1;
+      const cur = getCurrentEra();
+
+      document.getElementById('eraModalTitle').textContent = era ? `Edit Era ${era.eraNum}` : 'Add New Era';
+      document.getElementById('eraNumInput').value = era ? era.eraNum : nextNum;
+      document.getElementById('eraTitleInput').value = era ? era.title : '';
+      document.getElementById('eraStartInput').value = era ? era.startDate : (cur && cur.endDate ? cur.endDate : '');
+      document.getElementById('eraEndInput').value = era ? era.endDate : '';
+      document.getElementById('eraDatesInput').value = era ? era.dates : '';
+      document.getElementById('eraQueenInput').value = era ? era.queen : '';
+      document.getElementById('eraQueenTenureInput').value = era ? era.queenTenure : '';
+      document.getElementById('eraNoteInput').value = era ? era.note : '';
+      document.getElementById('eraMonthsInput').value = era && typeof era.months === 'number' ? era.months : '';
+      document.getElementById('eraLiveInput').checked = era ? era.isCurrent : true;
+
+      document.getElementById('eraAssistList').innerHTML = '';
+      document.getElementById('eraEliteList').innerHTML = '';
+      if (era) {
+        era.assistants.forEach((a) => addAssistantRow(a.name, a.tenure, a.resigned));
+        era.elites.forEach((n) => addEliteRow(n));
+      }
+      if (!era || era.assistants.length === 0) { addAssistantRow(); if (!era) addAssistantRow(); }
+      if (!era || era.elites.length === 0) addEliteRow();
+
+      document.getElementById('eraDeleteBtn').style.display = era ? '' : 'none';
+      document.getElementById('eraModal').classList.add('open');
+      setTimeout(() => document.getElementById('eraTitleInput').focus(), 50);
+    }
+
+    function closeEraModal() {
+      document.getElementById('eraModal').classList.remove('open');
+      editingEraId = null;
+    }
+
+    function closePreviousLiveEra(prev, newStartISO) {
+      const newStart = parseISO(newStartISO) || getToday();
+      const prevStart = parseISO(prev.startDate);
+      const m = prevStart ? monthsBetween(prevStart, newStart) : 0;
+      prev.isCurrent = false;
+      if (newStartISO) prev.endDate = newStartISO;
+      if (m > 0) prev.months = Math.round(m * 10) / 10;
+      const txt = monthsToText(m);
+      if (!prev.queenTenure || /live/i.test(prev.queenTenure)) prev.queenTenure = txt;
+      prev.assistants.forEach((a) => {
+        if (!a.tenure || /live/i.test(a.tenure)) a.tenure = a.resigned ? 'Resigned' : txt;
+      });
+      if (prev.dates && newStartISO) {
+        const s = prev.dates.split('–')[0].trim();
+        prev.dates = `${s} – ${prettyDate(newStartISO)}`;
+      }
+    }
+
+    async function handleEraSubmit(e) {
+      e.preventDefault();
+      const title = document.getElementById('eraTitleInput').value.trim();
+      const queen = document.getElementById('eraQueenInput').value.trim();
+      if (!title || !queen) {
+        alert('Era title aur Queen ka naam zaroori hai.');
+        return;
+      }
+      const eraNum = parseInt(document.getElementById('eraNumInput').value, 10) || (Math.max(0, ...eras.map((x) => x.eraNum)) + 1);
+      const startDate = document.getElementById('eraStartInput').value;
+      const endDate = document.getElementById('eraEndInput').value;
+      const datesTxt = document.getElementById('eraDatesInput').value.trim();
+      const isLive = document.getElementById('eraLiveInput').checked;
+      const monthsRaw = document.getElementById('eraMonthsInput').value.trim();
+      const months = monthsRaw !== '' && !isNaN(parseFloat(monthsRaw)) ? parseFloat(monthsRaw) : null;
+
+      const assistants = [...document.querySelectorAll('#eraAssistList .dyn-row')].map((r) => ({
+        name: r.querySelector('.a-name').value.trim(),
+        tenure: r.querySelector('.a-tenure').value.trim(),
+        resigned: r.querySelector('.a-resigned').checked
+      })).filter((a) => a.name);
+
+      const elites = [...document.querySelectorAll('#eraEliteList .e-name')]
+        .map((i) => i.value.trim()).filter(Boolean);
+
+      const data = {
+        eraNum, title, startDate, endDate,
+        dates: datesTxt,
+        months,
+        queen,
+        queenTenure: document.getElementById('eraQueenTenureInput').value.trim() || (isLive ? 'LIVE' : ''),
+        assistants: assistants.map((a) => ({ ...a, tenure: a.tenure || (a.resigned ? 'Resigned' : (isLive ? 'LIVE' : '')) })),
+        elites,
+        note: document.getElementById('eraNoteInput').value.trim(),
+        isCurrent: isLive
+      };
+      if (!data.dates) data.dates = autoDatesText(data);
+
+      if (isLive) {
+        eras.forEach((x) => {
+          if (x.isCurrent && x.id !== editingEraId) closePreviousLiveEra(x, startDate);
+        });
+      }
+
+      if (editingEraId) {
+        const idx = eras.findIndex((x) => x.id === editingEraId);
+        if (idx !== -1) eras[idx] = { ...eras[idx], ...data };
+      } else {
+        eras.push({ id: 'era-' + Date.now(), ...data });
+      }
+
+      await saveErasToStorage();
+      closeEraModal();
+      refreshAll();
+    }
+
+    async function deleteEditingEra() {
+      if (!editingEraId) return;
+      const era = eras.find((x) => x.id === editingEraId);
+      if (!era) return;
+      if (!confirm(`Era ${era.eraNum}: "${era.title}" ko delete karna hai?`)) return;
+      eras = eras.filter((x) => x.id !== editingEraId);
+      await saveErasToStorage();
+      closeEraModal();
+      refreshAll();
+    }
+
+    async function resetEras() {
+      if (!confirm('Saare eras default (Era 1–6) par reset ho jayenge. Aapke add kiye hue eras hat jayenge. Continue?')) return;
+      eras = createDefaultEras();
+      await saveErasToStorage();
+      refreshAll();
+    }
+
+    // ---------- EXPORT SNAPSHOT ----------
+    async function exportSnapshot() {
+      let snapPhotos = [];
+      try {
+        const sdb = await openDB();
+        snapPhotos = await new Promise((resolve) => {
+          const stx = sdb.transaction(STORE_NAME, 'readonly');
+          const sst = stx.objectStore(STORE_NAME);
+          const sk = sst.getAllKeys(); const sv = sst.getAll();
+          const out = [];
+          sk.onsuccess = () => { sv.onsuccess = () => { (sk.result || []).forEach((k2, i2) => out.push({ key: k2, val: (sv.result || [])[i2] })); resolve(out); }; };
+          sk.onerror = () => resolve(out);
+        });
+      } catch (e) {}
+      const data = {
+        timestamp: new Date().toISOString(),
+        eras: eras,
+        photos: snapPhotos,
+        queensSummary: getQueensOnlyData(),
+        assistantsSummary: getAssistantsOnlyData(),
+        combinedSummary: getCombinedSummaryData(),
+        liveTenureCurrentEra: getLiveTenure(),
+        electionCountdown: getElectionCountdown(),
+        progress: getLiveProgress()
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `velvet_club_archive_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // ---------- IMPORT ARCHIVE (eras + photos) ----------
+    async function importArchiveFile(file) {
+      try {
+        const itext = await file.text();
+        const idata = JSON.parse(itext);
+        if (!idata || typeof idata !== 'object' || !Array.isArray(idata.eras)) { alert('Invalid archive file. Sirf Queens Export (JSON) import ho sakti hai.'); return; }
+        const phCount = Array.isArray(idata.photos) ? idata.photos.length : 0;
+        if (!confirm('Import ' + idata.eras.length + ' eras' + (phCount ? ' + ' + phCount + ' photos' : '') + '?\nCurrent eras/photos replace ho jayenge. Continue?')) return;
+        eras = JSON.parse(JSON.stringify(idata.eras));
+        await saveErasToStorage();
+        if (phCount) {
+          const idb2 = await openDB();
+          await new Promise((resolve2) => {
+            const itx = idb2.transaction(STORE_NAME, 'readwrite');
+            const ist = itx.objectStore(STORE_NAME);
+            idata.photos.forEach((p2) => { if (p2 && p2.key != null && p2.val) { try { ist.put(p2.val, p2.key); } catch (e2) {} } });
+            itx.oncomplete = () => resolve2();
+            itx.onerror = () => resolve2();
+          });
+          idata.photos.forEach((p3) => { if (p3 && p3.key != null && p3.val) photoCache[p3.key] = p3.val; });
+        }
+        renderEraCards();
+        renderSummary();
+        applyFilter(currentFilter);
+        try { (window.parent.VS || window.VS).cloud.markDirty('VelvetClubPhotoDB'); } catch (e2) {}
+        alert('Queens archive import ho gaya!');
+      } catch (e) { alert('Import failed: ' + e.message); }
+    }
+
+    // ---------- RESET PHOTOS ----------
+    async function resetPhotos() {
+      if (!confirm('Remove all uploaded photos from IndexedDB?')) return;
+      await clearAllPhotosDB();
+      renderEraCards();
+      applyFilter(currentFilter);
+    }
+
+    // ---------- INIT ----------
+    async function init() {
+      await Promise.all([loadAllPhotosFromDB(), loadErasFromStorage()]);
+      updateLiveCounters();
+      renderEraCards();
+      renderSummary('all');
+      setupFilters();
+
+      setInterval(updateLiveCounters, 60000);
+
+      document.getElementById('exportBtn').addEventListener('click', exportSnapshot);
+      document.getElementById('resetPhotosBtn').addEventListener('click', resetPhotos);
+      document.getElementById('addEraBtn').addEventListener('click', () => openEraModal(null));
+      document.getElementById('resetErasBtn').addEventListener('click', resetEras);
+      if (!MC_IS_MGMT) { (function(){var st=document.createElement('style');st.textContent='.upload-btn,.mini-upload-badge{display:none!important}.portrait-slot,.elite-portrait,.mini-portrait{cursor:default!important}';document.head.appendChild(st);})(); ['addEraBtn', 'resetPhotosBtn', 'resetErasBtn', 'exportBtn', 'importEraBtn'].forEach((gid) => { const gel = document.getElementById(gid); if (gel) gel.style.display = 'none'; }); }
+      document.getElementById('importEraBtn').addEventListener('click', () => document.getElementById('importEraFile').click());
+      document.getElementById('importEraFile').addEventListener('change', (ie) => { const ifile = ie.target.files && ie.target.files[0]; if (ifile) importArchiveFile(ifile); ie.target.value = ''; });
+      document.getElementById('eraForm').addEventListener('submit', handleEraSubmit);
+      document.getElementById('eraCancelBtn').addEventListener('click', closeEraModal);
+      document.getElementById('eraCloseBtn').addEventListener('click', closeEraModal);
+      document.getElementById('eraDeleteBtn').addEventListener('click', deleteEditingEra);
+      document.getElementById('addAssistRowBtn').addEventListener('click', () => addAssistantRow());
+      document.getElementById('addEliteRowBtn').addEventListener('click', () => addEliteRow());
+      document.getElementById('eraModal').addEventListener('click', (e) => {
+        if (e.target.id === 'eraModal') closeEraModal();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeEraModal();
+      });
+    }
+
+    init();
+  })();
+</script>
+<!-- VELVET BACK BUTTON (build-injected) -->
+<style>
+    /* VELVET BACK BUTTON — build-injected */
+    #velvetBackBtn {
+      position: fixed; left: 14px; bottom: 14px; z-index: 99990;
+      width: 46px; height: 46px; border-radius: 50%;
+      border: 1.5px solid rgba(246, 207, 93, 0.55);
+      background: linear-gradient(145deg, #171227, #0a0a12);
+      color: #f6cf5d; font: 900 20px/44px 'Orbitron', sans-serif; text-align: center;
+      text-decoration: none; cursor: pointer;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55), 0 0 14px rgba(246, 207, 93, 0.18);
+      transition: transform .15s, border-color .15s;
+    }
+    #velvetBackBtn:hover { transform: translateY(-2px); border-color: #f6cf5d; }
+    @media (max-width: 640px) {
+      #velvetBackBtn { left: 10px; bottom: 10px; width: 42px; height: 42px; line-height: 40px; font-size: 18px; }
+    }
+</style>
+<a href="#" id="velvetBackBtn" title="Wapis jao (Back)" aria-label="Back">&#8592;</a>
+<script>
+  /* VELVET BACK BUTTON — build-injected */
+  (function () {
+    var b = document.getElementById('velvetBackBtn');
+    if (!b) return;
+    b.addEventListener('click', function (e) {
+      e.preventDefault();
+      /* wapis gateway pe — portals ka entry point gateway hi hai,
+         fresh tab / deep history dono cases mein predictable */
+      try { location.href = 'gateway.html'; } catch (_) {}
+    });
+  })();
+</script>
+</body>
+</html>

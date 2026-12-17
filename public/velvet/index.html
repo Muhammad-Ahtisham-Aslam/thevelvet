@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>THE VELVET — A Private Sanctuary</title>
+  <link rel="preload" as="image" href="images/velvet-logo-default.svg" fetchpriority="high" />
+  <script src="vendor/supabase.min.js"></script>
+  <script src="velvet-cloud-config.js?v=226"></script>
+  <script src="velvet-core.js?v=227"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: { extend: {
+        colors: {
+          obsidian: { 950:'#0A0908', 900:'#12100E', 850:'#181512', 800:'#201C18', 700:'#332D26' },
+          champagne: { light:'#F1E3BC', DEFAULT:'#C9A961', dark:'#9A7C3A', muted:'#B89B5E' }
+        },
+        fontFamily: {
+          cinzel: ['"Cormorant Garamond"','serif'],
+          orbitron: ['"Montserrat"','sans-serif'],
+          inter: ['"Montserrat"','sans-serif']
+        }
+      } }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    body { background:#0A0908; color:#EDE6D8; font-family:'Montserrat',sans-serif; font-weight:300; overflow-x:hidden; }
+    ::-webkit-scrollbar { width:6px; } ::-webkit-scrollbar-track { background:#0A0908; }
+    ::-webkit-scrollbar-thumb { background:#332D26; } ::-webkit-scrollbar-thumb:hover { background:#C9A961; }
+    .serif { font-family:'Cormorant Garamond',serif; }
+    .eyebrow { font-family:'Montserrat',sans-serif; font-size:10px; letter-spacing:.42em; text-transform:uppercase; color:#C9A961; font-weight:400; }
+    .hairline { height:1px; background:linear-gradient(90deg,transparent,rgba(201,169,97,.6),transparent); }
+
+    .glass-nav { transition:background .5s ease, border-color .5s ease; background:linear-gradient(180deg,rgba(10,9,8,.85),rgba(10,9,8,0)); border-bottom:1px solid transparent; }
+    .glass-nav.scrolled { background:rgba(10,9,8,.88); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); border-bottom-color:rgba(201,169,97,.18); }
+
+    .glass-card { background:linear-gradient(145deg,rgba(24,21,18,.9),rgba(10,9,8,.96)); border:1px solid rgba(201,169,97,.22); }
+
+    .gold-gradient-text { background:linear-gradient(110deg,#F1E3BC 0%,#C9A961 40%,#9A7C3A 70%,#F1E3BC 100%); background-size:220% auto; -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; animation:goldShimmer 9s linear infinite; }
+    @keyframes goldShimmer { to { background-position:220% center; } }
+
+    .btn-gold { background:linear-gradient(135deg,#E3CC8E,#C9A961 55%,#9A7C3A); color:#0A0908; transition:all .5s cubic-bezier(.22,1,.36,1); }
+    .btn-gold:hover { filter:brightness(1.1); box-shadow:0 10px 40px -10px rgba(201,169,97,.6); transform:translateY(-2px); }
+    .btn-outline-gold { background:transparent; border:1px solid rgba(201,169,97,.55); color:#E3CC8E; transition:all .5s cubic-bezier(.22,1,.36,1); }
+    .btn-outline-gold:hover { background:rgba(201,169,97,.12); border-color:#C9A961; transform:translateY(-2px); }
+
+    .reveal { opacity:0; transform:translateY(34px); transition:opacity 1.2s cubic-bezier(.22,1,.36,1), transform 1.2s cubic-bezier(.22,1,.36,1); }
+    .reveal.visible { opacity:1; transform:none; }
+
+    @keyframes slowPanZoom { 0%,100% { transform:scale(1.03); } 50% { transform:scale(1.1); } }
+    .hero-bg-animate { animation:slowPanZoom 32s ease-in-out infinite; }
+    @keyframes scrollCue { 0% { transform:scaleY(0); transform-origin:top; } 50% { transform:scaleY(1); transform-origin:top; } 51% { transform-origin:bottom; } 100% { transform:scaleY(0); transform-origin:bottom; } }
+    .scroll-line { animation:scrollCue 2.6s ease-in-out infinite; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+
+    .luxury-input { background:rgba(24,21,18,.9); border:1px solid rgba(201,169,97,.25); color:#EDE6D8; transition:all .3s ease; }
+    .luxury-input:focus { outline:none; border-color:#C9A961; box-shadow:0 0 18px rgba(201,169,97,.18); }
+
+    /* Framed image with inset gold border */
+    .frame { position:relative; }
+    .frame::after { content:''; position:absolute; inset:14px; border:1px solid rgba(201,169,97,.5); pointer-events:none; }
+    .gallery-tile img { transition:transform 1.6s cubic-bezier(.22,1,.36,1); }
+    .gallery-tile:hover img { transform:scale(1.07); }
+    .exp-row { transition:background .5s ease; } .exp-row:hover { background:rgba(201,169,97,.05); }
+    .exp-row:hover .exp-num { color:#E3CC8E; }
+  </style>
+</head>
+<body class="antialiased selection:bg-champagne selection:text-obsidian-950">
+
+  <!-- ==================== NAVBAR ==================== -->
+  <header id="siteNav" class="fixed top-0 inset-x-0 z-50 glass-nav">
+    <div class="max-w-7xl mx-auto px-5 sm:px-8 h-24 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-4">
+        <div class="relative group">
+          <img id="brandLogoImg" src="images/velvet-logo-default.svg" alt="The Velvet Emblem" fetchpriority="high" decoding="sync" loading="eager" class="w-11 h-11 rounded-full object-cover border border-champagne/60" />
+          <div id="brandLogoFallback" class="w-11 h-11 rounded-full border border-champagne/70 flex items-center justify-center serif text-2xl text-champagne hidden">V</div>
+          </div>
+        <div>
+          <a href="#" class="serif text-2xl tracking-[0.35em] gold-gradient-text block leading-none">THE VELVET</a>
+          <span class="text-[8px] tracking-[0.45em] text-champagne/70 uppercase block mt-1.5">Private Club &middot; Dubai</span>
+        </div>
+      </div>
+
+      <nav class="hidden md:flex items-center gap-10 text-[10px] tracking-[0.35em] uppercase text-[#CFC6B4]">
+        <a href="#headquarters" class="hover:text-champagne transition">Sanctuary</a>
+        <a href="#lifestyle" class="hover:text-champagne transition">Privileges</a>
+        <a href="#gallery" class="hover:text-champagne transition">Gallery</a>
+      </nav>
+
+      <div class="flex items-center gap-3">
+        <button onclick="location.href='apply.html'" class="hidden sm:inline-block btn-outline-gold text-[10px] tracking-[0.3em] uppercase px-5 py-3 cursor-pointer">Apply for Membership</button>
+        <a href="gateway.html" onclick="handlePortalLogin(event)" class="btn-gold text-[10px] tracking-[0.3em] font-medium uppercase px-5 sm:px-7 py-3 inline-flex items-center gap-2">
+          <span>Member Login</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== HERO ==================== -->
+  <section class="relative min-h-screen flex items-center justify-center pt-28 pb-20 overflow-hidden">
+    <div class="absolute inset-0 z-0 overflow-hidden">
+      <img id="heroBuildingImg" src="images/outdoor-mxaq9ydi-mxge8kvu.jpg"
+        decoding="async" fetchpriority="low"
+        onerror="this.onerror=null;this.src='https://placehold.co/1920x1080/12100E/C9A961?text=THE+VELVET';"
+        alt="The Velvet" class="w-full h-full object-cover object-center hero-bg-animate opacity-55" />
+      <div class="absolute inset-0 bg-gradient-to-b from-obsidian-950/80 via-obsidian-950/35 to-obsidian-950"></div>
+      <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,rgba(10,9,8,.75)_100%)]"></div>
+    </div>
+    <!-- inset gold frame -->
+    <div class="absolute inset-5 sm:inset-8 border border-champagne/25 z-10 pointer-events-none"></div>
+
+    <div class="relative z-20 max-w-4xl mx-auto px-6 text-center">
+      <p class="eyebrow">Established &middot; 2018</p>
+      <div class="flex items-center justify-center gap-3 mt-6 text-champagne text-xs tracking-[.5em]">&#9733; &#9733; &#9733; &#9733; &#9733; &#9733; &#9733;</div>
+      <h1 class="serif font-light leading-[.95] mt-8">
+        <span class="gold-gradient-text block text-6xl sm:text-8xl md:text-9xl tracking-[0.12em]">THE VELVET</span>
+        <span class="block italic text-2xl sm:text-4xl text-[#E9DFC9] mt-6 tracking-wide">Where Beauty Meets Power</span>
+      </h1>
+      <div class="hairline w-40 mx-auto mt-10"></div>
+      <p class="max-w-xl mx-auto text-sm sm:text-[15px] text-[#CFC6B4] leading-[1.9] mt-8">
+        An exclusive private members club designed for those who appreciate exceptional experiences, refined living, and the privilege of belonging.
+      </p>
+      <p class="max-w-xl mx-auto text-sm sm:text-[15px] text-[#CFC6B4] leading-[1.9] mt-3">
+        Discover a world of distinguished dining, premium wellness, private spaces, and personalized member services.
+      </p>
+      <div class="pt-10 flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-5">
+        <button onclick="location.href='apply.html'" class="w-full sm:w-auto btn-gold text-[11px] font-medium uppercase tracking-[0.35em] px-10 py-4 cursor-pointer">Request Membership</button>
+        <a href="gateway.html" onclick="handlePortalLogin(event)" class="w-full sm:w-auto btn-outline-gold text-[11px] uppercase tracking-[0.35em] px-10 py-4 inline-flex items-center justify-center">Member Login</a>
+      </div>
+    </div>
+
+    <div class="absolute bottom-10 inset-x-0 z-20 flex flex-col items-center gap-3">
+      <span class="text-[8px] tracking-[0.5em] text-champagne/70 uppercase">Discover</span>
+      <span class="scroll-line block w-px h-12 bg-champagne/70"></span>
+    </div>
+  </section>
+
+  <!-- ==================== SANCTUARY ==================== -->
+  <section id="headquarters" class="py-28 px-5 sm:px-8 max-w-7xl mx-auto">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-14 lg:gap-20 items-center reveal">
+      <div class="lg:col-span-6">
+        <div class="frame overflow-hidden">
+          <img id="showcaseBuildingImg" src="images/outdoor-mxaq9ydi-mxge8p0l.jpg"
+            loading="lazy" decoding="async" fetchpriority="low"
+            onerror="this.onerror=null;this.src='https://placehold.co/900x1100/181512/C9A961?text=THE+VELVET';"
+            alt="The Velvet Tower" class="w-full h-[480px] sm:h-[620px] object-cover" />
+        </div>
+      </div>
+      <div class="lg:col-span-6 space-y-8">
+        <p class="eyebrow">The Sanctuary</p>
+        <h2 class="serif text-4xl sm:text-6xl font-light leading-[1.05] text-white">
+          Quiet Opulence. <span class="italic gold-gradient-text">Absolute Discretion.</span>
+        </h2>
+        <div class="hairline w-24"></div>
+        <p class="text-[#CFC6B4] text-sm sm:text-[15px] leading-[2]">
+          Rising above the city, <span class="text-champagne">THE VELVET</span> is a house of refinement where every detail is composed by hand. Marble, gold leaf and silence: a place to be entirely yourself, entirely unseen.
+        </p>
+        <div class="grid grid-cols-3 gap-6 pt-4 border-t border-champagne/20">
+          <div class="pt-6"><p class="serif text-4xl text-champagne">88</p><p class="text-[9px] tracking-[0.3em] uppercase text-[#9C9482] mt-2">Floors of Sanctuary</p></div>
+          <div class="pt-6"><p class="serif text-4xl text-champagne">24/7</p><p class="text-[9px] tracking-[0.3em] uppercase text-[#9C9482] mt-2">Private Concierge</p></div>
+          <div class="pt-6"><p class="serif text-4xl text-champagne">7&#9733;</p><p class="text-[9px] tracking-[0.3em] uppercase text-[#9C9482] mt-2">Standard of Service</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PRIVILEGES ==================== -->
+  <section id="lifestyle" class="py-28 px-5 sm:px-8 max-w-6xl mx-auto">
+    <div class="text-center max-w-2xl mx-auto space-y-5 reveal">
+      <p class="eyebrow">The Privileges</p>
+      <h2 class="serif text-4xl sm:text-6xl font-light text-white">An Existence <span class="italic gold-gradient-text">Curated</span></h2>
+      <div class="hairline w-24 mx-auto"></div>
+    </div>
+
+    <div class="mt-16 border-t border-champagne/20 reveal">
+      <div class="exp-row grid grid-cols-12 gap-4 items-center py-9 px-2 border-b border-champagne/20">
+        <span class="exp-num serif text-3xl text-champagne/60 col-span-2 sm:col-span-1 transition">I</span>
+        <h3 class="serif text-2xl sm:text-4xl text-white col-span-10 sm:col-span-4">Fine Dining</h3>
+        <p class="text-[13px] text-[#B5AC99] leading-[1.9] col-span-12 sm:col-span-7">An exclusive dining experience featuring premium cuisine, exceptional culinary standards, an elegant atmosphere, and members-only dining privileges.</p>
+      </div>
+      <div class="exp-row grid grid-cols-12 gap-4 items-center py-9 px-2 border-b border-champagne/20">
+        <span class="exp-num serif text-3xl text-champagne/60 col-span-2 sm:col-span-1 transition">II</span>
+        <h3 class="serif text-2xl sm:text-4xl text-white col-span-10 sm:col-span-4">Fitness &amp; Wellness</h3>
+        <p class="text-[13px] text-[#B5AC99] leading-[1.9] col-span-12 sm:col-span-7">State-of-the-art fitness facilities, personal training services, and premium wellness experiences designed to support members&#039; health and well-being.</p>
+      </div>
+      <div class="exp-row grid grid-cols-12 gap-4 items-center py-9 px-2 border-b border-champagne/20">
+        <span class="exp-num serif text-3xl text-champagne/60 col-span-2 sm:col-span-1 transition">III</span>
+        <h3 class="serif text-2xl sm:text-4xl text-white col-span-10 sm:col-span-4">Swimming &amp; Leisure</h3>
+        <p class="text-[13px] text-[#B5AC99] leading-[1.9] col-span-12 sm:col-span-7">Exclusive swimming pool access, relaxation areas, and premium leisure facilities offering members a refined environment to unwind and rejuvenate.</p>
+      </div>
+      <div class="exp-row grid grid-cols-12 gap-4 items-center py-9 px-2 border-b border-champagne/20">
+        <span class="exp-num serif text-3xl text-champagne/60 col-span-2 sm:col-span-1 transition">IV</span>
+        <h3 class="serif text-2xl sm:text-4xl text-white col-span-10 sm:col-span-4">Private Rooms</h3>
+        <p class="text-[13px] text-[#B5AC99] leading-[1.9] col-span-12 sm:col-span-7">Comfortable and elegantly designed private rooms, offering members an exclusive accommodation experience with exceptional comfort, privacy, and personalized service.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== GALLERY (apni pictures lagayen) ==================== -->
+  <section id="gallery" class="py-28 px-5 sm:px-8 max-w-7xl mx-auto">
+    <div class="text-center max-w-2xl mx-auto space-y-5 reveal">
+      <p class="eyebrow">The Gallery</p>
+      <h2 class="serif text-4xl sm:text-6xl font-light text-white">Glimpses of <span class="italic gold-gradient-text">The Velvet</span></h2>
+      <div class="hairline w-24 mx-auto"></div>
+      </div>
+
+    <div class="mt-16 grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-5 reveal">
+      <!-- slot 1 -->
+      <div class="gallery-tile relative overflow-hidden col-span-2 md:row-span-2 h-72 md:h-auto min-h-[300px] border border-champagne/20">
+        <img id="galleryImg1" src="images/dinning-mxaqajhx-mxge8vo1.jpg" loading="lazy" decoding="async" fetchpriority="low" onerror="this.onerror=null;this.src='https://placehold.co/900x900/181512/C9A961?text=PHOTO+1';" alt="Gallery 1" class="absolute inset-0 w-full h-full object-cover" />
+        <div class="absolute inset-0 bg-gradient-to-t from-obsidian-950/80 via-transparent to-transparent"></div>
+        </div>
+      <!-- slot 2 -->
+      <div class="gallery-tile relative overflow-hidden h-56 sm:h-64 border border-champagne/20">
+        <img id="galleryImg2" src="images/gym-mxaqb0gs-mxge90i8.jpg" loading="lazy" decoding="async" fetchpriority="low" onerror="this.onerror=null;this.src='https://placehold.co/600x600/181512/C9A961?text=PHOTO+2';" alt="Gallery 2" class="absolute inset-0 w-full h-full object-cover" />
+        <div class="absolute inset-0 bg-gradient-to-t from-obsidian-950/80 via-transparent to-transparent"></div>
+        </div>
+      <!-- slot 3 -->
+      <div class="gallery-tile relative overflow-hidden h-56 sm:h-64 border border-champagne/20">
+        <img id="galleryImg3" src="images/bedroom-mxaqb6dp-mxge98wv.jpg" loading="lazy" decoding="async" fetchpriority="low" onerror="this.onerror=null;this.src='https://placehold.co/600x600/181512/C9A961?text=PHOTO+3';" alt="Gallery 3" class="absolute inset-0 w-full h-full object-cover" />
+        <div class="absolute inset-0 bg-gradient-to-t from-obsidian-950/80 via-transparent to-transparent"></div>
+        </div>
+      <!-- slot 4 -->
+      <div class="gallery-tile relative overflow-hidden col-span-2 h-56 sm:h-64 border border-champagne/20">
+        <img id="galleryImg4" src="images/swiming-mxaqbdnl-mxge9ch3.jpg" loading="lazy" decoding="async" fetchpriority="low" onerror="this.onerror=null;this.src='https://placehold.co/1000x500/181512/C9A961?text=PHOTO+4';" alt="Gallery 4" class="absolute inset-0 w-full h-full object-cover" />
+        <div class="absolute inset-0 bg-gradient-to-t from-obsidian-950/80 via-transparent to-transparent"></div>
+        </div>
+    </div>
+  </section>
+
+  <!-- ==================== INVITATION CTA ==================== -->
+  <section class="px-5 sm:px-8 max-w-6xl mx-auto pb-28">
+    <div class="relative text-center py-20 sm:py-28 px-6 border border-champagne/25 reveal overflow-hidden">
+      <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(201,169,97,.14),transparent_70%)] pointer-events-none"></div>
+      <div class="absolute inset-3 border border-champagne/15 pointer-events-none"></div>
+      <p class="eyebrow relative">The Privilege of Belonging</p>
+      <h3 class="serif text-4xl sm:text-6xl font-light text-white mt-6 relative">Not Everyone Gets In. <span class="block italic gold-gradient-text mt-4">Membership Makes the Difference.</span></h3>
+      <p class="max-w-lg mx-auto text-sm text-[#B5AC99] leading-[1.9] mt-6 relative">The Velvet is an exclusive private members club for those who seek more than ordinary experiences.</p>
+      <p class="max-w-lg mx-auto text-sm text-[#B5AC99] leading-[1.9] mt-3 relative">Discover exceptional facilities, distinguished services, and a community built around privacy, prestige, and refined living.</p>
+      <div class="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4 relative">
+        <button onclick="location.href='apply.html'" class="w-full sm:w-auto btn-gold text-[11px] font-medium uppercase tracking-[0.35em] px-10 py-4 cursor-pointer">Request Your Membership</button>
+        <a href="gateway.html" onclick="handlePortalLogin(event)" class="w-full sm:w-auto btn-outline-gold text-[11px] uppercase tracking-[0.35em] px-10 py-4">Member Login</a>
+      </div>
+      <p class="mt-10 text-[10px] tracking-[0.3em] uppercase text-[#8D857A] relative">Begin your journey into The Velvet.</p>
+    </div>
+  </section>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="border-t border-champagne/20 py-12 px-5 sm:px-8">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-5 text-center">
+      <p class="serif text-xl tracking-[0.4em] gold-gradient-text">THE VELVET</p>
+      <p class="text-[9px] tracking-[0.3em] text-[#7D766A] uppercase">&copy; 2026 The Velvet Private Sanctuary. All rights reserved.</p>
+      <a href="gateway.html" onclick="handlePortalLogin(event)" class="text-[10px] tracking-[0.3em] text-champagne hover:underline uppercase">Portal Access</a>
+    </div>
+  </footer>
+
+  <!-- ==================== APPLY FOR MEMBERSHIP MODAL ==================== -->
+  <div id="applyModalOverlay" class="fixed inset-0 z-[70] bg-obsidian-950/85 backdrop-blur-xl hidden items-center justify-center p-4">
+    <div class="glass-card rounded-3xl w-full max-w-lg p-6 sm:p-8 border border-champagne/45 shadow-2xl relative animate-[fadeIn_0.3s_ease]">
+      
+      <!-- Close Button -->
+      <button onclick="closeApplyModal()" aria-label="Close modal" class="absolute top-5 right-5 w-9 h-9 rounded-full bg-obsidian-900 border border-champagne/30 text-slate-300 hover:text-champagne hover:border-champagne flex items-center justify-center transition cursor-pointer">
+        ✕
+      </button>
+
+      <!-- Form View -->
+      <div id="applyFormContainer">
+        <span class="font-orbitron text-[10px] tracking-[0.28em] text-champagne uppercase">Private Dossier</span>
+        <h3 class="font-cinzel text-2xl sm:text-3xl font-bold text-white mt-1">Apply for Membership</h3>
+        <p class="text-xs text-slate-400 mt-1.5">
+          All applications are reviewed confidentially by Elite Recruiters &amp; Queen Leadership.
+        </p>
+
+        <form id="membershipApplyForm" class="mt-6 space-y-4">
+          <div>
+            <label class="font-orbitron text-[10px] tracking-widest text-champagne uppercase block mb-1.5">Full Name *</label>
+            <input required id="applicantName" type="text" placeholder="Enter your full name" class="luxury-input w-full rounded-xl px-4 py-3 text-xs sm:text-sm" />
+          </div>
+
+          <div>
+            <label class="font-orbitron text-[10px] tracking-widest text-champagne uppercase block mb-1.5">Instagram Handle *</label>
+            <input required id="applicantInsta" type="text" placeholder="@yourusername" class="luxury-input w-full rounded-xl px-4 py-3 text-xs sm:text-sm" />
+          </div>
+
+          <div>
+            <label class="font-orbitron text-[10px] tracking-widest text-champagne uppercase block mb-1.5">Membership Tier Interest *</label>
+            <select required id="applicantTier" class="luxury-input w-full rounded-xl px-4 py-3 text-xs sm:text-sm">
+              <option value="Temporary Member">Temporary Member</option>
+              <option value="Permanent Member">Permanent Member</option>
+              <option value="Elite Member">Elite Member</option>
+              <option value="VIP / Crown Circle">VIP / Crown Circle</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="font-orbitron text-[10px] tracking-widest text-champagne uppercase block mb-1.5">Introduction / Referral Note</label>
+            <textarea id="applicantMessage" rows="3" placeholder="Tell us about yourself or mention your referring member..." class="luxury-input w-full rounded-xl px-4 py-3 text-xs sm:text-sm resize-none"></textarea>
+          </div>
+
+          <button type="submit" class="w-full btn-gold font-orbitron text-xs font-black uppercase tracking-[0.22em] py-4 rounded-xl cursor-pointer mt-2">
+            Submit Confidential Application
+          </button>
+        </form>
+      </div>
+
+      <!-- Confirmation View -->
+      <div id="applySuccessContainer" class="hidden text-center py-6 space-y-4">
+        <div class="w-16 h-16 rounded-full bg-champagne/15 border border-champagne text-champagne mx-auto flex items-center justify-center text-2xl shadow-lg shadow-champagne/20">
+          ✓
+        </div>
+        <span class="font-orbitron text-[10px] tracking-[0.28em] text-champagne uppercase block">Dossier Encrypted &amp; Logged</span>
+        <h3 class="font-cinzel text-2xl font-bold text-white">Application Received</h3>
+        <p id="applyConfirmSummary" class="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-md mx-auto"></p>
+        <div class="pt-3 flex flex-col sm:flex-row gap-3 justify-center">
+          <button onclick="closeApplyModal()" class="btn-gold font-orbitron text-xs font-bold uppercase tracking-widest px-6 py-3 rounded-xl cursor-pointer">
+            Return to The Velvet
+          </button>
+          <a href="gateway.html" onclick="handlePortalLogin(event)" class="btn-outline-gold font-orbitron text-xs font-bold uppercase tracking-widest px-6 py-3 rounded-xl">
+            Member Login
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ==================== PORTAL QUICK-LAUNCH NOTICE MODAL (FALLBACK IF LOCAL FILE) ==================== -->
+  <div id="portalNoticeOverlay" class="fixed inset-0 z-[80] bg-obsidian-950/85 backdrop-blur-xl hidden items-center justify-center p-4">
+    <div class="glass-card rounded-3xl w-full max-w-md p-6 sm:p-7 border border-champagne/45 text-center space-y-4">
+      <div class="w-12 h-12 rounded-2xl bg-champagne/15 border border-champagne/50 text-champagne mx-auto flex items-center justify-center font-cinzel font-black text-xl">
+        V
+      </div>
+      <h3 class="font-cinzel text-xl font-bold text-white">Connecting to Velvet Portal</h3>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Ensure <span class="text-champagne font-semibold">gateway.html</span> is placed in the same folder as this landing page for instant authentication.
+      </p>
+      <div class="flex gap-3 pt-2">
+        <button onclick="closePortalNotice()" class="flex-1 btn-outline-gold font-orbitron text-[10px] font-bold uppercase tracking-widest py-3 rounded-xl cursor-pointer">
+          Close
+        </button>
+        <a href="gateway.html" class="flex-1 btn-gold font-orbitron text-[10px] font-black uppercase tracking-widest py-3 rounded-xl inline-flex items-center justify-center">
+          Launch Portal
+        </a>
+      </div>
+    </div>
+  </div>
+
+  
+  <!-- ==================== TOAST ==================== -->
+  <div id="luxuryToast" class="fixed bottom-6 right-6 z-[90] glass-card px-5 py-3 text-[10px] tracking-[0.25em] uppercase text-champagne shadow-2xl hidden"></div>
+
+  <script>
+    /* ============================================================
+       CUSTOM LOGO & BUILDING PHOTO UPLOAD + PERSISTENCE
+       ============================================================ */
+    function showLuxuryToast(msg) {
+      const toast = document.getElementById('luxuryToast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
+    }
+
+    function applyBrandLogo(dataUrl) {
+      const img = document.getElementById('brandLogoImg');
+      const fallback = document.getElementById('brandLogoFallback');
+      if (dataUrl && img) {
+        img.src = dataUrl;
+        img.classList.remove('hidden');
+        img.style.display = 'block';
+        if (fallback) fallback.classList.add('hidden');
+      }
+    }
+
+    function applyBuildingPhoto(dataUrl) {
+      if (!dataUrl) return;
+      const heroImg = document.getElementById('heroBuildingImg');
+      const showcaseImg = document.getElementById('showcaseBuildingImg');
+      if (heroImg) heroImg.src = dataUrl;
+      if (showcaseImg) showcaseImg.src = dataUrl;
+    }
+
+    // Load saved logo (shared key with gateway.html) & custom building image
+    (function hydrateSavedVisuals() {
+      try {
+        const savedLogo = localStorage.getItem('valvut_logo');
+        if (savedLogo) applyBrandLogo(savedLogo);
+
+        const savedBuilding = localStorage.getItem('velvet_landing_building');
+        if (savedBuilding) applyBuildingPhoto(savedBuilding);
+      } catch (_) {}
+    })();
+
+    /* ============================================================
+       APPLY FOR MEMBERSHIP MODAL & LOCALSTORAGE SUBMISSION
+       ============================================================ */
+    function openApplyModal() {
+      document.getElementById('applyFormContainer').classList.remove('hidden');
+      document.getElementById('applySuccessContainer').classList.add('hidden');
+      const overlay = document.getElementById('applyModalOverlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+    }
+
+    function closeApplyModal() {
+      const overlay = document.getElementById('applyModalOverlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+
+    document.getElementById('applyModalOverlay').addEventListener('click', (e) => {
+      if (e.target.id === 'applyModalOverlay') closeApplyModal();
+    });
+
+    document.getElementById('membershipApplyForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('applicantName').value.trim();
+      const insta = document.getElementById('applicantInsta').value.trim();
+      const tier = document.getElementById('applicantTier').value;
+      const message = document.getElementById('applicantMessage').value.trim();
+
+      if (!name || !insta) return;
+
+      const applicationRecord = {
+        id: 'APP-' + Date.now().toString().slice(-6),
+        name,
+        insta,
+        tier,
+        message,
+        submittedAt: new Date().toISOString(),
+        status: 'PENDING_REVIEW'
+      };
+
+      try {
+        const existing = JSON.parse(localStorage.getItem('velvet_membership_applications') || '[]');
+        existing.push(applicationRecord);
+        localStorage.setItem('velvet_membership_applications', JSON.stringify(existing));
+      } catch (_) {}
+
+      document.getElementById('applyConfirmSummary').innerHTML =
+        `Thank you, <strong class="text-champagne">${escapeSafe(name)}</strong> (${escapeSafe(insta)}). Your dossier <span class="font-orbitron text-champagne">${applicationRecord.id}</span> for <strong class="text-white">${escapeSafe(tier)}</strong> has been securely registered for executive evaluation.`;
+
+      document.getElementById('applyFormContainer').classList.add('hidden');
+      document.getElementById('applySuccessContainer').classList.remove('hidden');
+      e.target.reset();
+      showLuxuryToast('✦ Membership Dossier Submitted');
+    });
+
+    function escapeSafe(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[s]);
+    }
+
+    /* ============================================================
+       MEMBER LOGIN ROUTING HANDLER
+       ============================================================ */
+    function handlePortalLogin(e) {
+      // If running inside an isolated preview iframe without sibling files, show helpful launch notice
+      if (window.location.protocol === 'about:' || window.location.protocol === 'blob:') {
+        e.preventDefault();
+        const overlay = document.getElementById('portalNoticeOverlay');
+        overlay.classList.remove('hidden');
+        overlay.classList.add('flex');
+      }
+      // Otherwise standard <a href="gateway.html"> navigates directly to your portal
+    }
+
+    function closePortalNotice() {
+      const overlay = document.getElementById('portalNoticeOverlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+
+    /* ============================================================
+       SMOOTH SCROLL REVEAL OBSERVER
+       ============================================================ */
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.14 });
+
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+    /* ============================================================
+       GALLERY PHOTO SLOTS (apni 3-4 pictures yahan lagayen)
+       ============================================================ */
+    window.addEventListener('scroll', () => {
+      document.getElementById('siteNav').classList.toggle('scrolled', window.scrollY > 40);
+    });
+
+    </script>
+<script>
+  (function () {
+    function tryLogo() {
+      try {
+        var img = document.getElementById('brandLogoImg');
+        var fb = document.getElementById('brandLogoFallback');
+        if (window.VS && VS.logo && VS.logo.hydrate) {
+          VS.logo.hydrate(img, fb);
+          return;
+        }
+        var ls = localStorage.getItem('velvet_logo_cache') || localStorage.getItem('valvut_logo') || localStorage.getItem('velvet_logo');
+        if (ls && typeof applyBrandLogo === 'function') { applyBrandLogo(ls); return; }
+      } catch (e) {}
+    }
+    function tryBuilding() {
+      try {
+        var b = localStorage.getItem('velvet_landing_building');
+        if (b && typeof applyBuildingPhoto === 'function') applyBuildingPhoto(b);
+      } catch (e) {}
+    }
+    function onCloudUpdate() { tryLogo(); tryBuilding(); }
+    tryLogo();
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', onCloudUpdate);
+    else onCloudUpdate();
+    window.addEventListener('velvet-cloud-update', onCloudUpdate);
+    window.addEventListener('velvet-logo-updated', function (ev) {
+      if (ev && ev.detail && ev.detail.src && typeof applyBrandLogo === 'function') applyBrandLogo(ev.detail.src);
+      else tryLogo();
+    });
+    window.addEventListener('storage', function (e) { if (e && e.key && e.key.indexOf('logo') !== -1) tryLogo(); });
+  })();
+  </script>
+</body>
+</html>

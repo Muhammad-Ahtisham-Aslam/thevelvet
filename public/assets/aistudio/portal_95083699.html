@@ -1,0 +1,3142 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NEON VAULT — Core Management Console</title>
+<script src="velvet-cloud-config.js?v=226"></script>
+<script src="velvet-core.js?v=227"></script>
+<script>
+  /* SECURITY SHIELD (member-level) — injected by Velvet build */
+  window.VS && VS.guard.requireMember("neon-vault-console");
+</script>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        colors: {
+          base: {
+            950: '#06080C', 900: '#0B0F17', 850: '#101622', 800: '#172030',
+            700: '#233045', 600: '#344663', 500: '#586E8F', 400: '#8A9EB8',
+            300: '#BCCAD8', 100: '#F0F4F8',
+          },
+          neon: { gold: '#FFD700', cyan: '#00F3FF', pink: '#FF007F', purple: '#9D00FF', green: '#00FF66' }
+        },
+        fontFamily: { display: ['"Orbitron"', 'sans-serif'], body: ['"Rajdhani"', 'sans-serif'] }
+      }
+    }
+  }
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  body { font-family: 'Rajdhani', sans-serif; background-color: #06080C; }
+  .font-display { font-family: 'Orbitron', sans-serif; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #0B0F17; }
+  ::-webkit-scrollbar-thumb { background: #233045; border-radius: 3px; }
+  .field-input { background: #101622; border: 1px solid #233045; color: #F0F4F8; }
+  .field-input:focus { outline: none; border-color: #00F3FF; box-shadow: 0 0 10px rgba(0,243,255,0.2); }
+  .card-panel { background: #0B0F17; border: 1px solid #172030; }
+  .toast-enter { animation: toastIn .25s ease forwards; }
+  @keyframes toastIn { from { opacity:0; transform: translateY(-8px);} to { opacity:1; transform: translateY(0);} }
+  .popup-enter { animation: popupIn .3s ease forwards; }
+  @keyframes popupIn { from { opacity:0; transform: scale(.92) translateY(-10px);} to { opacity:1; transform: scale(1) translateY(0);} }
+  .msg-bubble { white-space: pre-wrap; word-wrap: break-word; }
+  @keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(0,243,255,0.4); }
+    50% { box-shadow: 0 0 0 8px rgba(0,243,255,0); }
+  }
+  .pulse-glow { animation: pulseGlow 2s infinite; }
+</style>
+<style>
+  /* ============================================================
+     MOBILE RESPONSIVENESS — Velvet build injection (portal only)
+     ============================================================ */
+  @media (max-width: 640px) {
+    html { -webkit-text-size-adjust: 100%; }
+    /* iOS: input focus par keyboard-zoom band */
+    select, input, textarea { font-size: 16px !important; }
+    /* HEADER: Export/Import/Seed/Reset buttons agli line pe wrap */
+    header .flex.items-center.gap-3 { flex-wrap: wrap !important; row-gap: 8px; }
+    header .flex.items-center.gap-3 > button { flex-shrink: 0; }
+    /* compact sticky header */
+    header > div { padding: 8px 10px !important; gap: 8px !important; }
+    /* tighter cards — zyada content nazar aaye */
+    main { padding-top: 14px !important; }
+    .card-panel { padding: 14px !important; border-radius: 16px !important; }
+    /* popups: chhoti screen pe poori scrollable */
+    #popupOverlay, #loginAsOverlay { align-items: flex-start !important; overflow-y: auto !important; }
+    #popupBox, #loginAsOverlay > div {
+      max-height: calc(100vh - 28px) !important;
+      overflow-y: auto !important;
+      padding: 16px !important;
+    }
+    /* TABLES: sirf aadha hissa nazar — horizontal swipe se baqi dekho */
+    .overflow-x-auto {
+      max-width: 100% !important;
+      overflow-x: auto !important;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      padding-bottom: 6px;
+    }
+    .overflow-x-auto table { min-width: 640px; }
+    /* koi bhi JS-rendered cheez page ko wide na kheenche */
+    main { overflow-x: clip; }
+    section.card-panel { max-width: 100%; }
+    /* mini 2-col grids thora khule */
+    .grid.grid-cols-2 { gap: 8px !important; }
+  }
+  @media (max-width: 380px) {
+    .card-panel { padding: 12px !important; }
+  }
+</style>
+</head>
+<body class="bg-base-950 text-base-100 min-h-screen pb-20">
+
+<!-- POPUP MODAL -->
+<div id="popupOverlay" class="fixed inset-0 z-[60] bg-base-950/80 backdrop-blur-md flex items-center justify-center p-4 hidden">
+  <div id="popupBox" class="popup-enter card-panel rounded-2xl p-6 w-full max-w-lg shadow-2xl border border-neon-gold/40 space-y-4">
+    <div class="flex items-center justify-between">
+      <h3 id="popupTitle" class="font-display text-lg font-bold text-neon-gold">Notice</h3>
+      <button onclick="closePopup()" class="text-xs text-base-400 hover:text-neon-pink">✕ Close</button>
+    </div>
+    <div id="popupBody" class="text-sm text-base-200 space-y-2"></div>
+    <button onclick="closePopup()" class="w-full bg-neon-gold text-base-950 font-bold rounded-lg py-2 text-xs uppercase tracking-wider hover:bg-yellow-400 transition">Got it</button>
+  </div>
+</div>
+
+<!-- LOGIN-AS MODAL -->
+<div id="loginAsOverlay" class="fixed inset-0 z-[70] bg-base-950/85 backdrop-blur-md flex items-center justify-center p-4 hidden">
+  <div class="popup-enter card-panel rounded-2xl p-6 w-full max-w-lg shadow-2xl border border-neon-cyan/40 space-y-4">
+    <div class="flex items-center justify-between">
+      <h3 class="font-display text-lg font-bold text-neon-cyan">Account Details — Login As</h3>
+      <button onclick="closeLoginAs()" class="text-xs text-base-400 hover:text-neon-pink">✕ Close</button>
+    </div>
+    <div class="flex items-center gap-4 bg-base-900 p-3 rounded-xl border border-base-800">
+      <img id="loginAsAvatar" src="" class="w-16 h-16 rounded-full object-cover border-2 border-neon-gold/50" />
+      <div class="flex-1">
+        <p id="loginAsName" class="font-display text-base font-bold text-base-100">Name</p>
+        <p id="loginAsRole" class="text-[10px] text-neon-gold">Role</p>
+      </div>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+      <div class="bg-base-900 p-3 rounded-lg border border-base-800">
+        <p class="text-[9px] text-base-500 uppercase">Member ID</p>
+        <p id="loginAsMemberId" class="font-bold text-neon-cyan mt-0.5"></p>
+      </div>
+      <div class="bg-base-900 p-3 rounded-lg border border-base-800">
+        <p class="text-[9px] text-base-500 uppercase">Username</p>
+        <p id="loginAsUsername" class="font-bold text-base-100 mt-0.5"></p>
+      </div>
+      <div class="bg-base-900 p-3 rounded-lg border border-base-800">
+        <p class="text-[9px] text-base-500 uppercase">Password</p>
+        <p id="loginAsPassword" class="font-bold text-base-100 mt-0.5"></p>
+      </div>
+      <div class="bg-base-900 p-3 rounded-lg border border-base-800">
+        <p class="text-[9px] text-base-500 uppercase">Email</p>
+        <p id="loginAsEmail" class="font-bold text-base-100 mt-0.5 break-all"></p>
+      </div>
+      <div class="bg-base-900 p-3 rounded-lg border border-base-800">
+        <p class="text-[9px] text-base-500 uppercase">Member Type</p>
+        <p id="loginAsMemberType" class="font-bold text-base-100 mt-0.5"></p>
+      </div>
+      <div class="bg-base-900 p-3 rounded-lg border border-base-800">
+        <p class="text-[9px] text-base-500 uppercase">Rating</p>
+        <p id="loginAsRating" class="font-bold text-neon-gold mt-0.5"></p>
+      </div>
+      <div class="bg-base-900 p-3 rounded-lg border border-base-800">
+        <p class="text-[9px] text-base-500 uppercase">Monthly Salary</p>
+        <p id="loginAsSalary" class="font-bold text-neon-purple mt-0.5"></p>
+      </div>
+      <div class="bg-base-900 p-3 rounded-lg border border-base-800">
+        <p class="text-[9px] text-base-500 uppercase">Current Balance</p>
+        <p id="loginAsBalance" class="font-bold text-neon-green mt-0.5"></p>
+      </div>
+      <div class="bg-base-900 p-3 rounded-lg border border-base-800">
+        <p class="text-[9px] text-base-500 uppercase">Status</p>
+        <p id="loginAsStatus" class="font-bold text-base-100 mt-0.5"></p>
+      </div>
+      <div class="bg-base-900 p-3 rounded-lg border border-base-800 col-span-2">
+        <p class="text-[9px] text-base-500 uppercase">Instagram</p>
+        <p id="loginAsInsta" class="font-bold text-neon-cyan mt-0.5 break-all">—</p>
+      </div>
+    </div>
+    <div class="flex gap-2">
+      <button onclick="closeLoginAs()" class="flex-1 bg-base-800 text-base-300 font-bold rounded-lg py-2 text-xs uppercase tracking-wider hover:bg-base-700">Cancel</button>
+      <button id="loginAsConfirmBtn" class="flex-1 bg-gradient-to-r from-neon-gold to-neon-pink text-base-950 font-black rounded-lg py-2 text-xs uppercase tracking-wider hover:opacity-90">Login As This User</button>
+    </div>
+  </div>
+</div>
+
+<!-- AUTH OVERLAY -->
+<div id="authOverlay" class="fixed inset-0 z-50 bg-base-950/95 backdrop-blur-md flex items-center justify-center p-4">
+  <div class="card-panel rounded-2xl p-6 w-full max-w-md shadow-2xl border border-neon-cyan/30">
+    <div class="flex items-center gap-3 mb-6">
+      <div class="relative">
+        <img id="authLogoImg" src="" alt="Valvut Logo" class="w-12 h-12 rounded-xl object-cover border border-neon-gold/50 bg-base-800 hidden" />
+        <div id="authLogoFallback" class="w-12 h-12 rounded-xl bg-gradient-to-br from-neon-gold via-neon-pink to-neon-cyan flex items-center justify-center font-display font-black text-base-950 text-2xl shadow-lg shadow-neon-pink/20">NV</div>
+        <label for="authLogoInput" class="absolute -bottom-1 -right-1 bg-base-800 border border-neon-cyan/40 rounded-full p-1 cursor-pointer hover:bg-base-700 transition" title="Upload Logo">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 text-neon-cyan" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        </label>
+        <input id="authLogoInput" type="file" accept="image/*" class="hidden" />
+      </div>
+      <div>
+        <h2 class="font-display text-xl font-bold tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-neon-gold to-neon-cyan">THE VELVET</h2>
+        <p class="text-xs text-base-400">Authenticating Management Portal</p>
+      </div>
+    </div>
+
+    <form id="loginForm" class="space-y-4">
+      <div>
+        <label class="text-xs font-bold text-base-300 uppercase tracking-wider block mb-1">Username / Email</label>
+        <input required id="loginEmail" type="text" placeholder="Enter username or email" autocomplete="username" class="field-input w-full rounded-lg px-3 py-2.5 text-sm" />
+      </div>
+      <div>
+        <label class="text-xs font-bold text-base-300 uppercase tracking-wider block mb-1">Password</label>
+        <input required id="loginPassword" type="password" placeholder="••••••••" class="field-input w-full rounded-lg px-3 py-2.5 text-sm" />
+      </div>
+      <button type="submit" class="w-full bg-gradient-to-r from-neon-gold to-neon-pink hover:opacity-90 text-base-950 font-display font-black rounded-lg py-3 text-sm transition uppercase tracking-wider shadow-lg shadow-neon-gold/10">Access Console</button>
+    </form>
+
+    <div class="mt-6 pt-4 border-t border-base-800 text-center space-y-2">
+      <p class="text-xs text-base-400">Quick Console Database Actions</p>
+      <div class="flex flex-col items-center gap-2">
+        <button id="quickImportBtn" type="button" class="text-xs text-neon-cyan underline font-semibold hover:text-white">⬆ Import Data</button>
+        <button id="quickExportBtn" type="button" class="text-xs text-neon-gold underline font-semibold hover:text-white">⬇ Export Data</button>
+        <button id="resetLocalStorageBtn" type="button" class="text-xs text-neon-pink underline font-semibold hover:text-white">Reset Local Storage</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header class="sticky top-0 z-40 bg-base-950/90 backdrop-blur border-b border-base-800">
+  <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="relative">
+        <img id="headerLogoImg" src="" alt="Valvut Logo" class="w-9 h-9 rounded-lg object-cover border border-neon-gold/50 bg-base-800 hidden" />
+        <div id="headerLogoFallback" class="w-9 h-9 rounded-lg bg-gradient-to-br from-neon-gold to-neon-cyan flex items-center justify-center font-display font-bold text-base-950">NV</div>
+        <label for="headerLogoInput" class="absolute -bottom-1 -right-1 bg-base-800 border border-neon-cyan/40 rounded-full p-0.5 cursor-pointer hover:bg-base-700 transition" title="Upload Logo">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-2.5 h-2.5 text-neon-cyan" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        </label>
+        <input id="headerLogoInput" type="file" accept="image/*" class="hidden" />
+      </div>
+      <div>
+        <h1 class="font-display text-base font-bold text-transparent bg-clip-text bg-gradient-to-r from-neon-gold via-neon-pink to-neon-cyan"> THE VELVET CONTROL</h1>
+        <p class="text-[10px] text-base-400 tracking-wider uppercase">Hierarchy &amp; Payroll Management System</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <div id="currentUserBadge" class="hidden items-center gap-2 text-xs bg-base-850 px-3 py-1.5 rounded-lg border border-base-700">
+        <img id="sessionUserAvatar" src="" alt="Profile" class="w-7 h-7 rounded-full object-cover border border-neon-gold/50">
+        <span class="w-2 h-2 rounded-full bg-neon-green animate-pulse"></span>
+        <span id="sessionUserName" class="font-bold text-base-100">User</span>
+        <span id="sessionUserRole" class="text-[10px] text-neon-gold px-1.5 py-0.5 rounded bg-base-800 border border-neon-gold/30">Role</span>
+        <button id="logoutBtn" class="ml-2 text-xs text-neon-pink hover:underline">Logout</button>
+      </div>
+      <button id="exportBtn" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-neon-gold/40 text-neon-gold hover:bg-neon-gold/10 transition">⬇ Export Data</button>
+      <button id="importBtn" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-neon-cyan/40 text-neon-cyan hover:bg-neon-cyan/10 transition">⬆ Import Data</button>
+      <input id="importFileInput" type="file" accept=".json,application/json" class="hidden" />
+      <button id="seedBtn" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-base-700 text-base-300 hover:border-neon-cyan hover:text-neon-cyan transition">Seed Data</button>
+      <button id="resetBtn" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-neon-pink/40 text-neon-pink hover:bg-neon-pink/10 transition">Reset All</button>
+    </div>
+  </div>
+</header>
+
+<div id="toastHost" class="fixed top-16 right-5 z-50 flex flex-col gap-2"></div>
+
+<main class="max-w-7xl mx-auto px-4 pt-6 space-y-8">
+
+  <!-- NOTICE BOARD -->
+  <section class="card-panel rounded-2xl p-5 border-neon-gold/40 space-y-4">
+    <div class="flex items-center justify-between border-b border-base-800 pb-2">
+      <div>
+        <h3 class="font-display text-base font-bold text-neon-gold">📢 Notice Board</h3>
+        <p class="text-[10px] text-base-500">Official announcements from management.</p>
+      </div>
+      <span class="text-[10px] bg-neon-gold/20 text-neon-gold border border-neon-gold/40 px-2 py-1 rounded font-bold uppercase tracking-wider">ANNOUNCEMENTS</span>
+    </div>
+    <form id="noticeForm" class="grid grid-cols-1 md:grid-cols-4 gap-3 hidden">
+      <input required name="title" type="text" placeholder="Notice title" class="field-input rounded-lg px-3 py-2 text-xs md:col-span-1" />
+      <textarea required name="message" rows="2" placeholder="Write notice message..." class="field-input rounded-lg px-3 py-2 text-xs md:col-span-2 resize-none"></textarea>
+      <button type="submit" class="bg-neon-gold text-base-950 font-bold rounded-lg px-4 py-2 text-xs uppercase tracking-wider hover:bg-yellow-400 transition md:col-span-1">Post Notice</button>
+    </form>
+    <div id="noticesList" class="space-y-2 max-h-80 overflow-y-auto"></div>
+  </section>
+
+  <!-- MY PROFILE -->
+  <section class="card-panel rounded-2xl p-6 border-neon-cyan/20">
+    <div class="flex flex-col md:flex-row items-center gap-6">
+      <img id="myAvatar" src="" alt="Profile" class="w-28 h-28 rounded-2xl object-cover border-2 border-neon-gold shadow-xl shadow-neon-gold/10 bg-base-800" />
+      <div class="flex-1 space-y-2 text-center md:text-left">
+        <div class="flex flex-wrap items-center justify-center md:justify-start gap-2">
+          <h2 id="myName" class="font-display text-2xl font-bold">User Name</h2>
+          <span id="myRoleBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-neon-gold/20 text-neon-gold border border-neon-gold/40">Role</span>
+          <span id="myMemberTypeBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-base-800 text-base-300 border border-base-700">Type</span>
+        </div>
+        <p class="text-xs text-base-400 flex items-center justify-center md:justify-start gap-2">
+          <span>Instagram:</span>
+          <a id="myInstaLink" href="#" target="_blank" class="text-neon-cyan hover:underline font-semibold">Not Set</a>
+        </p>
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-2">
+          <div class="bg-base-900/80 p-2.5 rounded-xl border border-base-800">
+            <span class="text-[10px] text-base-400 block uppercase">Member ID</span>
+            <span id="myMemberId" class="font-display text-lg text-neon-cyan font-bold">—</span>
+          </div>
+          <div class="bg-base-900/80 p-2.5 rounded-xl border border-base-800">
+            <span class="text-[10px] text-base-400 block uppercase">Rating Score</span>
+            <span id="myRating" class="font-display text-lg text-neon-gold font-bold">0.0</span>
+          </div>
+          <div class="bg-base-900/80 p-2.5 rounded-xl border border-base-800">
+            <span class="text-[10px] text-base-400 block uppercase">Monthly Salary</span>
+            <span id="mySalary" class="font-display text-lg text-neon-purple font-bold">AED 0</span>
+          </div>
+          <div class="bg-base-900/80 p-2.5 rounded-xl border border-base-800">
+            <span class="text-[10px] text-base-400 block uppercase">Current Balance</span>
+            <span id="myBalance" class="font-display text-lg text-neon-green font-bold">AED 0</span>
+          </div>
+          <div class="bg-base-900/80 p-2.5 rounded-xl border border-base-800">
+            <span class="text-[10px] text-base-400 block uppercase">Designation</span>
+            <span id="myDesignation" class="text-xs font-bold text-neon-cyan block truncate">Member</span>
+          </div>
+        </div>
+        <div id="myConvertedSalaryBox" class="hidden bg-base-900/80 p-3 rounded-xl border border-neon-purple/40 mt-2">
+          <p class="text-[10px] text-neon-purple font-bold uppercase tracking-wider mb-2">💱 Converted Salary Display</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            <div class="bg-base-850 p-2 rounded-lg border border-base-800">
+              <span class="text-[9px] text-base-400 block">Indian Rupees (INR)</span>
+              <span id="mySalaryINR" class="font-bold text-neon-gold">—</span>
+            </div>
+            <div class="bg-base-850 p-2 rounded-lg border border-base-800">
+              <span class="text-[9px] text-base-400 block">US Dollars (USD)</span>
+              <span id="mySalaryUSD" class="font-bold text-neon-cyan">—</span>
+            </div>
+            <div class="bg-base-850 p-2 rounded-lg border border-base-800 col-span-1 sm:col-span-2">
+              <span class="text-[9px] text-base-400 block">In Words (Indian Format)</span>
+              <span id="mySalaryINRWords" class="font-bold text-neon-green">—</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="w-full md:w-72 bg-base-900 p-4 rounded-xl border border-base-800 space-y-3">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-base-300">Update Profile Assets</h3>
+        <form id="updateProfileForm" class="space-y-2">
+          <div>
+            <label class="text-[10px] text-base-400 block">DP Picture (System/Device)</label>
+            <input id="uploadPicInput" type="file" accept="image/*" class="field-input w-full rounded px-2 py-1 text-xs" />
+          </div>
+          <div>
+            <label class="text-[10px] text-base-400 block">Instagram Profile Link</label>
+            <input id="uploadInstaInput" type="text" placeholder="https://instagram.com/..." class="field-input w-full rounded px-2 py-1 text-xs" />
+          </div>
+          <button type="submit" class="w-full bg-base-800 hover:bg-base-700 text-neon-cyan font-bold py-1.5 rounded text-xs border border-neon-cyan/30 transition">Save Profile Changes</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTROLLER ACCESS PANEL -->
+  <section id="controllerAccessPanel" class="card-panel rounded-2xl p-5 border-neon-gold/30 space-y-4 hidden">
+    <div class="flex items-center justify-between border-b border-base-800 pb-2">
+      <div>
+        <h3 class="font-display text-base font-bold text-neon-gold">Controller Access — Member Details Editor</h3>
+        <p class="text-xs text-base-400">Select girl to edit Member ID (counting number), username, rating, salary, membership status, ROLE and account status. (Jaat Nia updates require Ahtisham Approval)</p>
+      </div>
+      <span class="text-[10px] bg-neon-gold/20 text-neon-gold border border-neon-gold/40 px-2 py-1 rounded font-bold uppercase tracking-wider">RESTRICTED CONTROLLER</span>
+    </div>
+    <form id="editMemberDataForm" class="grid grid-cols-1 md:grid-cols-8 gap-3">
+      <div class="md:col-span-1">
+        <label class="text-[10px] text-base-400 block mb-1">Select Girl</label>
+        <select id="editGirlSelect" required class="field-input w-full rounded-lg px-3 py-2 text-xs"></select>
+      </div>
+      <div class="md:col-span-1">
+        <label class="text-[10px] text-neon-cyan block mb-1 font-bold">🔢 Member ID</label>
+        <input id="editGirlMemberId" name="memberId" type="text" placeholder="e.g. V-1" class="field-input w-full rounded-lg px-3 py-2 text-xs" />
+      </div>
+      <div class="md:col-span-1">
+        <label class="text-[10px] text-base-400 block mb-1">Username (Login)</label>
+        <input required id="editGirlUsername" name="username" type="text" placeholder="Username" class="field-input w-full rounded-lg px-3 py-2 text-xs" />
+      </div>
+      <div class="md:col-span-1">
+        <label class="text-[10px] text-neon-gold block mb-1 font-bold">⭐ Rating (0 - 5.0)</label>
+        <input required id="editGirlRating" name="rating" type="number" step="0.1" min="0" max="5" placeholder="e.g. 4.5" class="field-input w-full rounded-lg px-3 py-2 text-xs" />
+      </div>
+      <div class="md:col-span-1">
+        <label class="text-[10px] text-base-400 block mb-1">Role</label>
+        <select id="editGirlRole" name="role" class="field-input w-full rounded-lg px-3 py-2 text-xs">
+          <option value="Temporary Member">Temporary Member</option>
+          <option value="Permanent Member">Permanent Member</option>
+          <option value="Elite Member">Elite Member</option>
+          <option value="Elite &amp; Recruiter">Elite &amp; Recruiter</option>
+          <option value="Assistant Queen">Assistant Queen</option>
+          <option value="Super Admin Queen">Super Admin Queen</option>
+          <option value="Official Representative of Temporary Girls">Official Representative of Temporary Girls</option>
+        </select>
+      </div>
+      <div class="md:col-span-1">
+        <label class="text-[10px] text-base-400 block mb-1">Membership</label>
+        <select id="editGirlMemberType" name="memberType" class="field-input w-full rounded-lg px-3 py-2 text-xs">
+          <option value="Temporary">Temporary</option>
+          <option value="Permanent">Permanent</option>
+        </select>
+      </div>
+      <div class="md:col-span-1">
+        <label class="text-[10px] text-base-400 block mb-1">Status</label>
+        <select id="editGirlStatus" name="status" class="field-input w-full rounded-lg px-3 py-2 text-xs">
+          <option value="Active">Active</option>
+          <option value="Inactive">Inactive</option>
+          <option value="Probation">Probation</option>
+        </select>
+      </div>
+      <div class="md:col-span-1">
+        <label class="text-[10px] text-neon-purple block mb-1 font-bold">💰 Salary (AED)</label>
+        <input id="editGirlSalary" name="monthlySalary" type="number" min="0" placeholder="e.g. 450000" class="field-input w-full rounded-lg px-3 py-2 text-xs" />
+      </div>
+      <div class="md:col-span-8 flex justify-end">
+        <button type="submit" class="bg-neon-gold hover:bg-yellow-400 text-base-950 font-bold px-6 py-2 rounded-lg text-xs uppercase tracking-wider transition">Save / Request Changes</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- AHTISHAM PANEL -->
+  <section id="ahtishamPanel" class="space-y-6 hidden">
+    <div class="flex items-center justify-between border-b border-neon-gold/30 pb-3">
+      <h2 class="font-display text-xl text-neon-gold font-bold">Super Admin Authority Panel (Ahtisham Control)</h2>
+      <span class="text-xs px-3 py-1 bg-neon-gold/10 text-neon-gold border border-neon-gold/40 rounded-full font-bold">Full Override Active</span>
+    </div>
+
+    <div class="card-panel rounded-2xl p-5 border-neon-cyan/40 space-y-3">
+      <div class="flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <h3 class="font-display text-sm font-bold text-neon-cyan">🔐 Prachi &amp; Preeti Salary Access Control</h3>
+          <p class="text-xs text-base-400 mt-1">Grant or revoke salary editing access for Assistant Queens (Prachi &amp; Preeti). They can only change salary — NOT rating, role, or status. Their requests will go to Jaat Nia first.</p>
+        </div>
+        <button id="toggleAssistantSalaryBtn" class="text-xs font-bold px-5 py-2.5 rounded-lg border transition"></button>
+      </div>
+      <p id="assistantSalaryStatus" class="text-[11px] text-base-500"></p>
+    </div>
+
+    <div class="card-panel rounded-2xl p-5 border-neon-purple/40 space-y-3">
+      <div class="flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <h3 class="font-display text-sm font-bold text-neon-purple">🔐 Elite Member Role &amp; Status Access Control</h3>
+          <p class="text-xs text-base-400 mt-1">Grant or revoke Role, Membership Status &amp; Account Status editing access for Elite Members. Their requests will go to Assistant Queen first, then Jaat Nia.</p>
+        </div>
+        <button id="toggleEliteAccessBtn" class="text-xs font-bold px-5 py-2.5 rounded-lg border transition"></button>
+      </div>
+      <p id="eliteAccessStatus" class="text-[11px] text-base-500"></p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <div class="card-panel rounded-2xl p-5 border-base-800 space-y-3">
+        <h3 class="font-display text-sm font-bold text-base-200">Create Direct Member Account</h3>
+        <form id="adminAddUserForm" class="space-y-2.5">
+          <div>
+            <label class="text-[10px] text-neon-cyan block mb-1 font-bold">🔢 Member ID (counting number)</label>
+            <input name="memberId" type="text" placeholder="e.g. V-10" class="field-input w-full rounded-lg px-3 py-2 text-xs" />
+            <p class="text-[9px] text-base-500 mt-0.5">Khali chhoro to auto next number set hogi</p>
+          </div>
+          <input required name="name" type="text" placeholder="Full Name" class="field-input w-full rounded-lg px-3 py-2 text-xs" />
+          <input required name="username" type="text" placeholder="Username (Login ID)" class="field-input w-full rounded-lg px-3 py-2 text-xs" />
+          <input required name="password" type="password" placeholder="Password" class="field-input w-full rounded-lg px-3 py-2 text-xs" />
+          <div class="grid grid-cols-2 gap-2">
+            <select name="role" class="field-input w-full rounded-lg px-2 py-2 text-xs">
+              <option value="Temporary Member" selected>Temporary Member</option>
+              <option value="Permanent Member">Permanent Member</option>
+              <option value="Elite Member">Elite Member</option>
+              <option value="Elite &amp; Recruiter">Elite &amp; Recruiter</option>
+              <option value="Assistant Queen">Assistant Queen</option>
+              <option value="Super Admin Queen">Super Admin Queen</option>
+              <option value="Official Representative of Temporary Girls">Official Representative of Temporary Girls</option>
+            </select>
+            <select name="memberType" class="field-input w-full rounded-lg px-2 py-2 text-xs">
+              <option value="Temporary" selected>Temporary</option>
+              <option value="Permanent">Permanent</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[10px] text-neon-gold block mb-1 font-bold">⭐ Rating (0-5)</label>
+              <input name="rating" type="number" step="0.1" max="5" placeholder="e.g. 4.5" class="field-input w-full rounded-lg px-3 py-2 text-xs" />
+            </div>
+            <div>
+              <label class="text-[10px] text-neon-purple block mb-1 font-bold">💰 Salary (AED)</label>
+              <input name="salary" type="number" placeholder="e.g. 450000" class="field-input w-full rounded-lg px-3 py-2 text-xs" />
+            </div>
+          </div>
+          <div>
+            <label class="text-[10px] text-neon-green block mb-1 font-bold">🏦 Starting Balance (optional)</label>
+            <input name="balance" type="number" placeholder="e.g. 450000" class="field-input w-full rounded-lg px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label class="text-[10px] text-base-400 block mb-1">Profile Photo</label>
+            <input id="adminFileAvatar" type="file" accept="image/*" class="field-input w-full rounded-lg px-2 py-1.5 text-xs" />
+          </div>
+          <button type="submit" class="w-full bg-neon-gold text-base-950 font-bold py-2.5 rounded-lg text-xs uppercase tracking-wider hover:bg-yellow-400 transition mt-2">CREATE USER</button>
+        </form>
+      </div>
+
+      <div class="lg:col-span-2 card-panel rounded-2xl p-5 border-base-800 space-y-3">
+        <h3 class="font-display text-sm font-bold text-base-200">Ahtisham Approval Authorization Center</h3>
+        <p class="text-xs text-base-400">Recruiter requests (e.g. Nidhi additions) and Assistant Queen salary payout requests require your explicit approval.</p>
+        <div id="ahtishamApprovalList" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+      </div>
+    </div>
+
+    <div class="card-panel rounded-2xl p-5 border-base-800 space-y-4">
+      <h3 class="font-display text-sm font-bold text-base-200">Election Creation Portal</h3>
+      <form id="createElectionForm" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <input required name="title" type="text" placeholder="Election Title" class="field-input rounded-lg px-3 py-2 text-xs md:col-span-1" />
+        <div class="grid grid-cols-2 gap-2 md:col-span-1">
+          <select id="candidateOne" name="candidateOne" required class="field-input rounded-lg px-3 py-2 text-xs"></select>
+          <select id="candidateTwo" name="candidateTwo" required class="field-input rounded-lg px-3 py-2 text-xs"></select>
+        </div>
+        <button type="submit" class="bg-neon-cyan hover:bg-cyan-400 text-base-950 font-bold rounded-lg px-4 py-2 text-xs uppercase tracking-wider transition md:col-span-1">Launch Official Election</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- JAAT NIA APPROVAL CENTER -->
+  <section id="jaatNiaApprovalPanel" class="space-y-4 hidden">
+    <div class="flex items-center justify-between border-b border-neon-cyan/30 pb-2">
+      <div>
+        <h3 class="font-display text-sm font-bold text-neon-cyan">Queen Approval Authorization Center</h3>
+        <p class="text-xs text-base-400">Recruiter additions, Assistant Queen salary edits, balance requests, Member ID changes & currency conversions appear here for your approval.</p>
+      </div>
+      <span class="text-[10px] bg-neon-cyan/10 text-neon-cyan border border-neon-cyan/40 px-2 py-1 rounded font-bold uppercase tracking-wider">APPROVAL AUTHORITY</span>
+    </div>
+    <div class="card-panel rounded-2xl p-5 border-neon-purple/40 space-y-3">
+      <div class="flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <h3 class="font-display text-sm font-bold text-neon-purple">🔐 Elite Member Role &amp; Status Access Control</h3>
+          <p class="text-xs text-base-400 mt-1">Grant or revoke Role, Membership Status &amp; Account Status editing access for Elite Members.</p>
+        </div>
+        <button id="toggleEliteAccessJaatBtn" class="text-xs font-bold px-5 py-2.5 rounded-lg border transition"></button>
+      </div>
+      <p id="eliteAccessJaatStatus" class="text-[11px] text-base-500"></p>
+    </div>
+    <div id="jaatNiaApprovalList" class="card-panel rounded-2xl p-5 border-base-800 space-y-2 max-h-72 overflow-y-auto"></div>
+  </section>
+
+  <!-- ASSISTANT QUEEN APPROVAL CENTER -->
+  <section id="assistantQueenApprovalPanel" class="space-y-4 hidden">
+    <div class="flex items-center justify-between border-b border-neon-gold/30 pb-2">
+      <div>
+        <h3 class="font-display text-sm font-bold text-neon-gold">Assistant Queen Approval Authorization Center</h3>
+        <p class="text-xs text-base-400">Elite Member additions, Elite Role &amp; Status edits, and Official Representative Member ID changes appear here for your approval before Queen.</p>
+      </div>
+      <span class="text-[10px] bg-neon-gold/10 text-neon-gold border border-neon-gold/40 px-2 py-1 rounded font-bold uppercase tracking-wider">APPROVAL AUTHORITY</span>
+    </div>
+    <div id="assistantQueenApprovalList" class="card-panel rounded-2xl p-5 border-base-800 space-y-2 max-h-72 overflow-y-auto"></div>
+  </section>
+
+  <!-- ACCOUNT CREDENTIALS -->
+  <section class="card-panel rounded-2xl p-5 border-base-800">
+    <div class="flex items-center justify-between mb-3">
+      <div>
+        <h3 class="font-display text-sm font-bold text-base-200">Account Login Settings</h3>
+        <p class="text-[10px] text-base-500">Change your login email and password anytime.</p>
+      </div>
+      <span class="text-[10px] text-neon-cyan border border-neon-cyan/30 px-2 py-1 rounded">SECURE PROFILE</span>
+    </div>
+    <form id="credentialsForm" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <input required id="credentialEmail" type="email" placeholder="Login email" class="field-input rounded-lg px-3 py-2 text-xs" />
+      <input required id="credentialPassword" type="password" placeholder="New password" class="field-input rounded-lg px-3 py-2 text-xs" />
+      <button type="submit" class="bg-neon-cyan text-base-950 font-bold rounded-lg px-4 py-2 text-xs uppercase tracking-wider">Save Login Details</button>
+    </form>
+  </section>
+
+  <!-- ASSISTANT QUEEN SALARY CONTROLLER (moved below Account Login Settings) -->
+  <section id="assistantSalaryPanel" class="card-panel rounded-2xl p-5 border-neon-gold/30 space-y-4 hidden">
+    <div class="flex items-center justify-between border-b border-base-800 pb-2">
+      <div>
+        <h3 class="font-display text-base font-bold text-neon-gold">Assistant Queen — Member Details Editor</h3>
+        <p class="text-xs text-base-400">Assistant Queens can update Member ID, Username, Rating, Role, Membership, Status &amp; Salary. Requests go to Jaat Nia for approval.</p>
+      </div>
+      <span class="text-[10px] bg-neon-gold/20 text-neon-gold border border-neon-gold/40 px-2 py-1 rounded font-bold uppercase tracking-wider">ASSISTANT QUEEN</span>
+    </div>
+    <form id="assistantSalaryForm" class="grid grid-cols-1 md:grid-cols-8 gap-3">
+      <div>
+        <label class="text-[10px] text-base-400 block mb-1">Select Girl</label>
+        <select id="assistantSalaryGirlSelect" required class="field-input w-full rounded-lg px-3 py-2 text-xs"></select>
+      </div>
+      <div>
+        <label class="text-[10px] text-neon-cyan block mb-1 font-bold">🔢 Member ID</label>
+        <input id="assistantSalaryMemberId" type="text" placeholder="e.g. V-7" class="field-input w-full rounded-lg px-3 py-2 text-xs" />
+      </div>
+      <div>
+        <label class="text-[10px] text-base-400 block mb-1">Username (Login)</label>
+        <input required id="assistantSalaryUsername" type="text" placeholder="Username" class="field-input w-full rounded-lg px-3 py-2 text-xs" />
+      </div>
+      <div>
+        <label class="text-[10px] text-neon-gold block mb-1 font-bold">⭐ Rating (0 - 5.0)</label>
+        <input required id="assistantSalaryRating" type="number" step="0.1" min="0" max="5" placeholder="e.g. 4.5" class="field-input w-full rounded-lg px-3 py-2 text-xs" />
+      </div>
+      <div>
+        <label class="text-[10px] text-base-400 block mb-1">Role</label>
+        <select id="assistantSalaryRole" class="field-input w-full rounded-lg px-3 py-2 text-xs">
+          <option value="Temporary Member">Temporary Member</option>
+          <option value="Permanent Member">Permanent Member</option>
+          <option value="Elite Member">Elite Member</option>
+          <option value="Elite &amp; Recruiter">Elite &amp; Recruiter</option>
+          <option value="Assistant Queen">Assistant Queen</option>
+          <option value="Super Admin Queen">Super Admin Queen</option>
+          <option value="Official Representative of Temporary Girls">Official Representative of Temporary Girls</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-[10px] text-base-400 block mb-1">Membership</label>
+        <select id="assistantSalaryMemberType" class="field-input w-full rounded-lg px-3 py-2 text-xs">
+          <option value="Temporary">Temporary</option>
+          <option value="Permanent">Permanent</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-[10px] text-base-400 block mb-1">Status</label>
+        <select id="assistantSalaryAccountStatus" class="field-input w-full rounded-lg px-3 py-2 text-xs">
+          <option value="Active">Active</option>
+          <option value="Inactive">Inactive</option>
+          <option value="Probation">Probation</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-[10px] text-neon-purple block mb-1 font-bold">💰 New Salary (AED)</label>
+        <input required id="assistantSalaryNewValue" type="number" min="0" placeholder="e.g. 450000" class="field-input w-full rounded-lg px-3 py-2 text-xs" />
+      </div>
+      <div class="md:col-span-8 flex justify-end">
+        <button type="submit" class="bg-neon-gold text-base-950 font-bold px-6 py-2 rounded-lg text-xs uppercase tracking-wider hover:bg-yellow-400 transition">Send Request to Jaat Nia</button>
+      </div>
+    </form>
+    <div id="assistantSalaryStatusMsg" class="text-[10px] text-base-500"></div>
+  </section>
+
+  <!-- ELITE CONTROLLER -->
+  <section id="eliteControllerPanel" class="card-panel rounded-2xl p-5 border-neon-cyan/30 space-y-4 hidden">
+    <div class="flex items-center justify-between border-b border-base-800 pb-2">
+      <div>
+        <h3 class="font-display text-base font-bold text-neon-cyan">Elite Member Controller — Role, Membership &amp; Account Status Editor</h3>
+        <p class="text-xs text-base-400">Elite members can update Role, Membership Status and Account Status only. Requests go to Assistant Queen → Queen for approval.</p>
+      </div>
+      <span class="text-[10px] bg-neon-cyan/20 text-neon-cyan border border-neon-cyan/40 px-2 py-1 rounded font-bold uppercase tracking-wider">ELITE CONTROLLER</span>
+    </div>
+    <form id="eliteEditForm" class="grid grid-cols-1 md:grid-cols-6 gap-3">
+      <div>
+        <label class="text-[10px] text-base-400 block mb-1">Select Girl</label>
+        <select id="eliteGirlSelect" required class="field-input w-full rounded-lg px-3 py-2 text-xs"></select>
+      </div>
+      <div>
+        <label class="text-[10px] text-neon-cyan block mb-1 font-bold">🔢 Member ID</label>
+        <input id="eliteGirlMemberId" type="text" placeholder="e.g. V-7" class="field-input w-full rounded-lg px-3 py-2 text-xs" />
+      </div>
+      <div>
+        <label class="text-[10px] text-base-400 block mb-1">Role</label>
+        <select id="eliteGirlRole" class="field-input w-full rounded-lg px-3 py-2 text-xs">
+          <option value="Temporary Member">Temporary Member</option>
+          <option value="Permanent Member">Permanent Member</option>
+          <option value="Elite Member">Elite Member</option>
+          <option value="Elite &amp; Recruiter">Elite &amp; Recruiter</option>
+          <option value="Assistant Queen">Assistant Queen</option>
+          <option value="Super Admin Queen">Super Admin Queen</option>
+          <option value="Official Representative of Temporary Girls">Official Representative of Temporary Girls</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-[10px] text-base-400 block mb-1">Membership Status</label>
+        <select id="eliteGirlMemberType" class="field-input w-full rounded-lg px-3 py-2 text-xs">
+          <option value="Temporary">Temporary</option>
+          <option value="Permanent">Permanent</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-[10px] text-base-400 block mb-1">Account Status</label>
+        <select id="eliteGirlStatus" class="field-input w-full rounded-lg px-3 py-2 text-xs">
+          <option value="Active">Active</option>
+          <option value="Inactive">Inactive</option>
+          <option value="Probation">Probation</option>
+        </select>
+      </div>
+      <div class="flex items-end">
+        <button type="submit" class="w-full bg-neon-cyan text-base-950 font-bold px-6 py-2 rounded-lg text-xs uppercase tracking-wider hover:bg-cyan-400 transition">Send Request to Jaat Nia</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- OFFICIAL REPRESENTATIVE PANEL -->
+  <section id="officialRepPanel" class="card-panel rounded-2xl p-5 border-neon-green/30 space-y-4 hidden">
+    <div class="flex items-center justify-between border-b border-base-800 pb-2">
+      <div>
+        <h3 class="font-display text-base font-bold text-neon-green">Official Representative of Temporary Girls — Member ID Editor</h3>
+        <p class="text-xs text-base-400">You can view all Temporary girls' data and request Member ID (counting number) changes only. Requests go to Elite Member → Assistant Queen → Queen.</p>
+      </div>
+      <span class="text-[10px] bg-neon-green/20 text-neon-green border border-neon-green/40 px-2 py-1 rounded font-bold uppercase tracking-wider">OFFICIAL REPRESENTATIVE</span>
+    </div>
+    <form id="officialRepForm" class="grid grid-cols-1 md:grid-cols-4 gap-3">
+      <div>
+        <label class="text-[10px] text-base-400 block mb-1">Select Temporary Girl</label>
+        <select id="officialRepGirlSelect" required class="field-input w-full rounded-lg px-3 py-2 text-xs"></select>
+      </div>
+      <div>
+        <label class="text-[10px] text-neon-cyan block mb-1 font-bold">🔢 New Member ID</label>
+        <input required id="officialRepNewMemberId" type="text" placeholder="e.g. V-5" class="field-input w-full rounded-lg px-3 py-2 text-xs" />
+      </div>
+      <div class="md:col-span-2 flex items-end">
+        <button type="submit" class="w-full bg-neon-green text-base-950 font-bold px-6 py-2 rounded-lg text-xs uppercase tracking-wider hover:bg-green-500 transition">Send Member ID Change Request</button>
+      </div>
+    </form>
+    <div id="officialRepStatus" class="text-[10px] text-base-500"></div>
+    <div class="overflow-x-auto mt-3">
+      <table class="w-full text-left text-xs">
+        <thead>
+          <tr class="border-b border-base-800 text-base-400 font-bold uppercase tracking-wider">
+            <th class="py-2 px-2">Member ID</th>
+            <th class="py-2 px-2">Name</th>
+          </tr>
+        </thead>
+        <tbody id="officialRepGirlsTable" class="divide-y divide-base-850"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SALARY & TRANSFERS -->
+  <section id="salaryTransferPanel" class="card-panel rounded-2xl p-5 border-base-800 space-y-4 hidden">
+    <div class="flex items-center justify-between border-b border-base-800 pb-2">
+      <h3 class="font-display text-sm font-bold text-neon-pink">Balance Share Center (Assistant Queens)</h3>
+      <span class="text-xs text-base-400">Requests go to Jaat Nia first → then Ahtisham if forwarded</span>
+    </div>
+    <div class="space-y-2">
+      <h4 class="text-xs font-bold text-neon-green uppercase tracking-wider">➕ Add Balance</h4>
+      <form id="salaryRequestForm" class="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <select required id="salaryTargetUser" name="targetUserId" class="field-input rounded-lg px-3 py-2 text-xs md:col-span-1"></select>
+        <input required name="amount" type="number" min="1" placeholder="Amount (AED)" class="field-input rounded-lg px-3 py-2 text-xs md:col-span-1" />
+        <input name="reason" type="text" placeholder="Reason" class="field-input rounded-lg px-3 py-2 text-xs md:col-span-1" />
+        <button type="submit" class="bg-neon-green hover:bg-green-500 text-base-950 font-bold rounded-lg px-4 py-2 text-xs uppercase tracking-wider transition md:col-span-1">Submit Payout Request</button>
+      </form>
+    </div>
+    <div class="space-y-2 pt-3 border-t border-base-800">
+      <h4 class="text-xs font-bold text-neon-pink uppercase tracking-wider">➖ Deduct Balance</h4>
+      <form id="deductBalanceForm" class="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <select required id="deductTargetUser" name="targetUserId" class="field-input rounded-lg px-3 py-2 text-xs md:col-span-1"></select>
+        <input required name="amount" type="number" min="1" placeholder="Amount to Deduct (AED)" class="field-input rounded-lg px-3 py-2 text-xs md:col-span-1" />
+        <input name="reason" type="text" placeholder="Reason" class="field-input rounded-lg px-3 py-2 text-xs md:col-span-1" />
+        <button type="submit" class="bg-neon-pink hover:bg-pink-600 text-white font-bold rounded-lg px-4 py-2 text-xs uppercase tracking-wider transition md:col-span-1">Submit Deduction</button>
+      </form>
+      <div id="deductStatus" class="text-[10px] text-base-500"></div>
+    </div>
+  </section>
+
+  <!-- CURRENCY CONVERTER -->
+  <section id="currencyConverterPanel" class="card-panel rounded-2xl p-5 border-neon-purple/40 space-y-4 hidden">
+    <div class="flex items-center justify-between border-b border-base-800 pb-2">
+      <div>
+        <h3 class="font-display text-base font-bold text-neon-purple">💱 Currency Converter & Salary Display</h3>
+        <p class="text-[10px] text-base-500">Enter exchange rates. Request Jaat Nia for approval.</p>
+      </div>
+      <span class="text-[10px] bg-neon-purple/20 text-neon-purple border border-neon-purple/40 px-2 py-1 rounded font-bold uppercase tracking-wider">ACCESS GRANTED</span>
+    </div>
+    <form id="currencyConvertForm" class="grid grid-cols-1 md:grid-cols-4 gap-3">
+      <div>
+        <label class="text-[10px] text-neon-gold block mb-1 font-bold">1 AED = ? Indian Rupees (INR)</label>
+        <input required name="aedToInr" type="number" step="0.01" min="0.01" placeholder="e.g. 22.50" class="field-input w-full rounded-lg px-3 py-2 text-xs" />
+      </div>
+      <div>
+        <label class="text-[10px] text-neon-cyan block mb-1 font-bold">1 AED = ? US Dollars (USD)</label>
+        <input required name="aedToUsd" type="number" step="0.0001" min="0.0001" placeholder="e.g. 0.27" class="field-input w-full rounded-lg px-3 py-2 text-xs" />
+      </div>
+      <div class="md:col-span-1 flex items-end">
+        <button type="submit" class="w-full bg-neon-purple hover:bg-purple-600 text-white font-bold rounded-lg px-4 py-2 text-xs uppercase tracking-wider transition">Request Approval</button>
+      </div>
+      <div class="md:col-span-1 flex items-end">
+        <p class="text-[10px] text-base-500">Elite Member ki request pehle Assistant Queens ke paas, phir Jaat Nia. Assistant Queen ki request seedha Jaat Nia.</p>
+      </div>
+    </form>
+    <div id="currencyRequestStatus" class="text-[10px] text-base-500"></div>
+    <div id="currencyApprovalList" class="space-y-2 max-h-60 overflow-y-auto"></div>
+    <div class="pt-3 border-t border-base-800 flex items-center justify-between gap-3 flex-wrap">
+      <p class="text-[10px] text-base-400">Converted (INR) aur Converted (USD) columns show/hide karein.</p>
+      <button id="toggleConvertedColsBtn" type="button" class="text-xs font-bold px-4 py-2 rounded-lg border transition bg-neon-purple/20 text-neon-purple border-neon-purple/50 hover:bg-neon-purple/30">
+        👁 Show Converted Columns
+      </button>
+    </div>
+  </section>
+
+  <!-- RECRUITMENT -->
+  <section id="recruitmentPanel" class="card-panel rounded-2xl p-5 border-base-800 space-y-4 hidden">
+    <div class="flex items-center justify-between border-b border-base-800 pb-2">
+      <div>
+        <h3 class="font-display text-sm font-bold text-neon-gold">Member Recruitment Center</h3>
+        <p id="recruitmentHelp" class="text-xs text-base-400">Authorized recruitment portal.</p>
+      </div>
+      <span class="text-[10px] text-neon-cyan border border-neon-cyan/30 px-2 py-1 rounded">CONTROLLED ACCESS</span>
+    </div>
+    <form id="recruitmentForm" class="space-y-3 max-w-lg">
+      <div>
+        <label class="text-[10px] text-neon-cyan block mb-1 font-bold">🔢 Member ID (optional)</label>
+        <input name="memberId" type="text" placeholder="Auto next ID if empty (e.g. V-7)" class="field-input w-full rounded-lg px-3 py-2 text-xs" />
+      </div>
+      <div>
+        <label class="text-[10px] text-base-400 block mb-1">Full Name</label>
+        <input required name="name" type="text" placeholder="Full Name" class="field-input w-full rounded-lg px-3 py-2 text-xs" />
+      </div>
+      <div>
+        <label class="text-[10px] text-base-400 block mb-1">Username (Login ID)</label>
+        <input required name="username" type="text" placeholder="Username (Login ID)" class="field-input w-full rounded-lg px-3 py-2 text-xs" />
+      </div>
+      <div>
+        <label class="text-[10px] text-base-400 block mb-1">Password</label>
+        <input required name="password" type="password" placeholder="Password" class="field-input w-full rounded-lg px-3 py-2 text-xs" />
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-[10px] text-base-400 block mb-1">Role</label>
+          <select name="role" class="field-input w-full rounded-lg px-2 py-2 text-xs">
+            <option value="Temporary Member" selected>Temporary Member</option>
+            <option value="Permanent Member">Permanent Member</option>
+            <option value="Elite Member">Elite Member</option>
+            <option value="Elite &amp; Recruiter">Elite &amp; Recruiter</option>
+            <option value="Official Representative of Temporary Girls">Official Representative of Temporary Girls</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-[10px] text-base-400 block mb-1">Member Type</label>
+          <select required name="memberType" id="recruitMemberType" class="field-input w-full rounded-lg px-2 py-2 text-xs">
+            <option value="Temporary" selected>Temporary</option>
+            <option value="Permanent">Permanent</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-[10px] text-neon-gold block mb-1 font-bold">⭐ Rating (0 - 5.0)</label>
+          <input name="rating" id="recruitRating" type="number" step="0.1" min="0" max="5" placeholder="e.g. 4.5" class="field-input w-full rounded-lg px-3 py-2 text-xs" />
+        </div>
+        <div>
+          <label class="text-[10px] text-neon-purple block mb-1 font-bold">💰 Salary (AED)</label>
+          <input name="salary" type="number" min="0" placeholder="e.g. 450000" class="field-input w-full rounded-lg px-3 py-2 text-xs" />
+        </div>
+      </div>
+      <div>
+        <label class="text-[10px] text-neon-green block mb-1 font-bold">🏦 Starting Balance (optional)</label>
+        <input name="balance" type="number" min="0" placeholder="e.g. 450000" class="field-input w-full rounded-lg px-3 py-2 text-xs" />
+      </div>
+      <div>
+        <label class="text-[10px] text-base-400 block mb-1">Profile Photo</label>
+        <input id="recruitFileAvatar" type="file" accept="image/*" class="field-input w-full rounded-lg px-2 py-1 text-xs" />
+      </div>
+      <button type="submit" class="w-full bg-neon-gold text-base-950 font-bold rounded-lg py-2.5 text-xs uppercase tracking-wider hover:opacity-90 transition">Submit Member Request</button>
+    </form>
+    <div id="recruitmentStatus" class="text-[10px] text-base-500"></div>
+    <div id="recruitmentApprovalList" class="space-y-2 max-h-60 overflow-y-auto"></div>
+  </section>
+
+  <!-- REQUEST CENTER -->
+  <section class="card-panel rounded-2xl p-5 border-base-800 space-y-4">
+    <div class="flex items-center justify-between">
+      <div>
+        <h3 class="font-display text-base font-bold text-base-100">📩 Request Center</h3>
+        <p class="text-[10px] text-base-500">Send a request to management.</p>
+      </div>
+    </div>
+    <form id="complaintForm" class="flex flex-col md:flex-row gap-3">
+      <textarea required name="message" rows="3" placeholder="Write your request..." class="field-input flex-1 rounded-lg px-3 py-2 text-xs resize-none msg-bubble"></textarea>
+      <button type="submit" class="bg-neon-pink text-white font-bold rounded-lg px-5 py-2 text-xs uppercase tracking-wider h-fit">Send Request</button>
+    </form>
+    <div id="complaintInbox" class="hidden space-y-3 max-h-96 overflow-y-auto"></div>
+  </section>
+
+  <!-- MANAGEMENT MESSENGER -->
+  <section id="managementMessengerPanel" class="card-panel rounded-2xl p-5 border-neon-purple/30 space-y-4 hidden">
+    <div class="flex items-center justify-between border-b border-base-800 pb-2">
+      <div>
+        <h3 class="font-display text-base font-bold text-neon-purple">💬 Management Internal Messenger</h3>
+        <p class="text-[10px] text-base-500">Private chat between management members only.</p>
+      </div>
+      <span class="text-[10px] bg-neon-purple/20 text-neon-purple border border-neon-purple/40 px-2 py-1 rounded font-bold uppercase tracking-wider">MANAGEMENT ONLY</span>
+    </div>
+    <form id="mgmtMessageForm" class="grid grid-cols-1 md:grid-cols-4 gap-3">
+      <select id="mgmtRecipient" required class="field-input rounded-lg px-3 py-2 text-xs md:col-span-1"></select>
+      <textarea id="mgmtMessageText" required rows="2" placeholder="Type private message..." class="field-input rounded-lg px-3 py-2 text-xs md:col-span-2 resize-none msg-bubble"></textarea>
+      <button type="submit" class="bg-neon-purple text-white font-bold rounded-lg px-4 py-2 text-xs uppercase tracking-wider md:col-span-1 h-fit">Send</button>
+    </form>
+    <div id="mgmtMessagesInbox" class="space-y-3 max-h-96 overflow-y-auto"></div>
+  </section>
+
+  <!-- MEMBER MESSAGING -->
+  <section id="memberMessagingPanel" class="card-panel rounded-2xl p-5 border-neon-cyan/30 space-y-4 hidden">
+    <div class="flex items-center justify-between border-b border-base-800 pb-2">
+      <div>
+        <h3 class="font-display text-base font-bold text-neon-cyan">📨 Member Messaging Center</h3>
+        <p class="text-[10px] text-base-500">Send personal message to a member.</p>
+      </div>
+      <span class="text-[10px] bg-neon-cyan/20 text-neon-cyan border border-neon-cyan/40 px-2 py-1 rounded font-bold uppercase tracking-wider">ASSISTANT QUEENS ONLY</span>
+    </div>
+    <form id="memberMsgForm" class="grid grid-cols-1 md:grid-cols-4 gap-3">
+      <select id="memberMsgRecipient" required class="field-input rounded-lg px-3 py-2 text-xs md:col-span-1"></select>
+      <textarea id="memberMsgText" required rows="2" placeholder="Type message to member..." class="field-input rounded-lg px-3 py-2 text-xs md:col-span-2 resize-none msg-bubble"></textarea>
+      <button type="submit" class="bg-neon-cyan text-base-950 font-bold rounded-lg px-4 py-2 text-xs uppercase tracking-wider md:col-span-1 h-fit">Send to Member</button>
+    </form>
+    <div id="memberMsgInbox" class="space-y-3 max-h-96 overflow-y-auto"></div>
+  </section>
+
+  <!-- MY MESSAGES -->
+  <section id="myMessagesPanel" class="card-panel rounded-2xl p-5 border-neon-gold/30 space-y-4 hidden">
+    <div class="flex items-center justify-between border-b border-base-800 pb-2">
+      <div>
+        <h3 class="font-display text-base font-bold text-neon-gold">📬 My Messages</h3>
+        <p class="text-[10px] text-base-500">Messages from management.</p>
+      </div>
+      <span class="text-[10px] bg-neon-gold/20 text-neon-gold border border-neon-gold/40 px-2 py-1 rounded font-bold uppercase tracking-wider">PRIVATE INBOX</span>
+    </div>
+    <div id="myMessagesInbox" class="space-y-3 max-h-96 overflow-y-auto"></div>
+  </section>
+
+  <!-- ROSTER TABLE -->
+  <section class="card-panel rounded-2xl p-5 border-base-800 space-y-4">
+    <div class="flex items-center justify-between">
+      <h3 class="font-display text-base font-bold text-base-100">All Network Members Roster</h3>
+      <span id="userCountLabel" class="text-xs text-neon-cyan font-bold">0 Members</span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead>
+          <tr class="border-b border-base-800 text-base-400 font-bold uppercase tracking-wider">
+            <th class="py-3 px-2">Member ID</th>
+            <th class="py-3 px-2">Member</th>
+            <th class="py-3 px-2">Role &amp; Status</th>
+            <th class="py-3 px-2">Rating</th>
+            <th class="py-3 px-2">Monthly Salary (AED)</th>
+            <th class="py-3 px-2">Current Balance (AED)</th>
+            <th class="py-3 px-2 converted-col hidden">Converted (INR)</th>
+            <th class="py-3 px-2 converted-col hidden">Converted (USD)</th>
+            <th class="py-3 px-2">Media &amp; Social</th>
+            <th class="py-3 px-2 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="memberTableBody" class="divide-y divide-base-850"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ELECTIONS -->
+  <section class="card-panel rounded-2xl p-5 border-base-800 space-y-4">
+    <h3 class="font-display text-base font-bold text-base-100">Elections &amp; Voting Station</h3>
+    <div id="electionsList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+  </section>
+
+</main>
+
+<script>
+/* ============================================================
+   INDEXEDDB WRAPPER
+   ============================================================ */
+const DB_NAME = 'NeonVaultDB';
+let dbInstance = null;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    if (dbInstance) return resolve(dbInstance);
+    const req = indexedDB.open(DB_NAME);
+    req.onsuccess = async (e) => {
+      let db = e.target.result;
+      const neededStores = ['users','approvals','elections','complaints','notices','notifications','mgmtMessages','memberMessages'];
+      const missing = neededStores.some(x => !db.objectStoreNames.contains(x));
+      if (missing) {
+        const nextVersion = db.version + 1;
+        db.close();
+        const up = indexedDB.open(DB_NAME, nextVersion);
+        up.onupgradeneeded = (ev) => {
+          const d = ev.target.result;
+          neededStores.forEach(n => { if (!d.objectStoreNames.contains(n)) d.createObjectStore(n, { keyPath: 'id', autoIncrement: true }); });
+        };
+        up.onsuccess = ev2 => { dbInstance = ev2.target.result; resolve(dbInstance); };
+        up.onerror = ev2 => reject(ev2.target.error);
+        up.onblocked = () => reject(new Error('Database busy.'));
+      } else { dbInstance = db; resolve(db); }
+    };
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      ['users','approvals','elections','complaints','notices','notifications','mgmtMessages','memberMessages'].forEach(n => {
+        if (!db.objectStoreNames.contains(n)) db.createObjectStore(n, { keyPath: 'id', autoIncrement: true });
+      });
+    };
+    req.onerror = (e) => reject(e.target.error);
+  });
+}
+
+async function dbWrite(store, op) {
+  const db = await openDB();
+  return new Promise((res, rej) => {
+    let tx; try { tx = db.transaction(store, 'readwrite', { durability: 'relaxed' }); } catch (_) { tx = db.transaction(store, 'readwrite'); }
+    let result;
+    const req = op(tx.objectStore(store));
+    req.onsuccess = () => { result = req.result; };
+    req.onerror = (e) => rej(e.target.error);
+    tx.oncomplete = () => { try { autoNotifyOtherTabs(); } catch (_) {} res(result); (window.parent.VS||window.VS)&&window.parent.VS.cloud&&window.parent.VS.cloud.markDirty("NeonVaultDB"); };
+    tx.onerror = () => rej(tx.error);
+    tx.onabort = () => rej(tx.error || new Error('Aborted'));
+  });
+}
+const dbAdd = (s, v) => dbWrite(s, st => st.add(v));
+const dbPut = (s, v) => dbWrite(s, st => st.put(v));
+const dbDelete = (s, k) => dbWrite(s, st => st.delete(k));
+const dbClear = (s) => dbWrite(s, st => st.clear());
+
+async function dbGet(store, key) {
+  const db = await openDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readonly');
+    const req = tx.objectStore(store).get(key);
+    req.onsuccess = () => res(req.result);
+    req.onerror = (e) => rej(e.target.error);
+  });
+}
+async function dbGetAll(store) {
+  const db = await openDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readonly');
+    const req = tx.objectStore(store).getAll();
+    req.onsuccess = () => res(req.result);
+    req.onerror = (e) => rej(e.target.error);
+  });
+}
+
+/* ============================================================
+   APP STATE
+   ============================================================ */
+let activeUser = null;
+let assistantSalaryAccess = false;
+let eliteAccess = false;
+let lastApprovalCount = 0;
+let currencyRates = { aedToInr: null, aedToUsd: null };
+let pendingCurrencyRequest = null;
+let showConvertedColumns = false;
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+function toIndianWords(num) {
+  if (num === null || num === undefined || isNaN(num)) return '—';
+  num = Math.round(Number(num));
+  if (num === 0) return '0';
+  if (num < 0) return '−' + toIndianWords(Math.abs(num));
+  const crore = Math.floor(num / 10000000);
+  const lakh = Math.floor((num % 10000000) / 100000);
+  const thousand = Math.floor((num % 100000) / 1000);
+  const hundred = Math.floor((num % 1000) / 100);
+  const rest = num % 100;
+  const parts = [];
+  if (crore > 0) parts.push(crore + ' crore');
+  if (lakh > 0) parts.push(lakh + ' lakh');
+  if (thousand > 0) parts.push(thousand + ' thousand');
+  if (hundred > 0) parts.push(hundred + ' hundred');
+  if (rest > 0) parts.push(rest.toString());
+  return parts.join(' ') || '0';
+}
+function toEnglishWords(num) {
+  if (num === null || num === undefined || isNaN(num)) return '—';
+  num = Math.round(Number(num));
+  if (num === 0) return '0';
+  if (num < 0) return '−' + toEnglishWords(Math.abs(num));
+  const million = Math.floor(num / 1000000);
+  const thousand = Math.floor((num % 1000000) / 1000);
+  const rest = num % 1000;
+  const parts = [];
+  if (million > 0) parts.push(million + ' million');
+  if (thousand > 0) parts.push(thousand + ' thousand');
+  if (rest > 0) parts.push(rest.toString());
+  return parts.join(' ') || '0';
+}
+function fmtAED(n, user) {
+  if (user && isInfiniteUser(user)) return '∞ Infinite';
+  if (n === Infinity || n === 'Infinity') return '∞ Infinite';
+  return 'AED ' + (Number(n) || 0).toLocaleString('en-IN');
+}
+function fmtINR(n) {
+  if (n === Infinity || n === 'Infinity') return '∞ Infinite';
+  return '₹' + (Number(n) || 0).toLocaleString('en-IN');
+}
+function fmtUSD(n) {
+  if (n === Infinity || n === 'Infinity') return '∞ Infinite';
+  return '$' + (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+let syncChannel = null;
+let remoteTimer = null;
+let lastRemoteToast = 0;
+const SYNC_KEY = 'velvet_sync_ping';
+function readToken() { try { return localStorage.getItem(SYNC_KEY); } catch (_) { return null; } }
+let lastSeenToken = readToken();
+function onRemoteChange() {
+  if (!activeUser || remoteTimer) return;
+  remoteTimer = setTimeout(async () => {
+    remoteTimer = null;
+    if (!activeUser) return;
+    await renderAll();
+    const now = Date.now();
+    if (now - lastRemoteToast > 1500) { lastRemoteToast = now; toast('🔄 Data updated from another tab', 'success'); }
+  }, 10);
+}
+function handleToken(tok) { if (!tok || tok === lastSeenToken) return; lastSeenToken = tok; onRemoteChange(); }
+try {
+  syncChannel = new BroadcastChannel('velvet_sync');
+  syncChannel.onmessage = (ev) => { if (ev.data && ev.data.type === 'DATA_CHANGED') handleToken(ev.data.token); };
+} catch (_) { syncChannel = null; }
+window.addEventListener('storage', (ev) => { if (ev.key === SYNC_KEY) handleToken(ev.newValue); });
+function broadcastChange() {
+  const tok = Date.now() + '_' + Math.random().toString(36).slice(2);
+  lastSeenToken = tok;
+  try { localStorage.setItem(SYNC_KEY, tok); } catch (_) {}
+  if (syncChannel) { try { syncChannel.postMessage({ type: 'DATA_CHANGED', token: tok }); } catch (_) {} }
+}
+let _bcT = null;
+function autoNotifyOtherTabs() { if (_bcT) return; _bcT = setTimeout(() => { _bcT = null; broadcastChange(); }, 30); }
+setInterval(() => { if (activeUser && !document.hidden) handleToken(readToken()); }, 500);
+
+const _avCache = new Map();
+function avatarSrc(url, name) {
+  if (!url) return defaultAvatar(name);
+  if (url.length < 600 || url.indexOf('data:') !== 0) return url;
+  const key = url.length + '|' + url.slice(40, 120) + '|' + url.slice(-80);
+  if (_avCache.has(key)) return _avCache.get(key);
+  try {
+    const comma = url.indexOf(',');
+    const mime = (url.slice(5, comma).split(';')[0]) || 'image/png';
+    const bin = atob(url.slice(comma + 1));
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    const blobUrl = URL.createObjectURL(new Blob([arr], { type: mime }));
+    _avCache.set(key, blobUrl);
+    return blobUrl;
+  } catch (_) { return url; }
+}
+
+async function readAllStores() {
+  const db = await openDB();
+  const names = ['users','approvals','elections','complaints','notices','notifications','mgmtMessages','memberMessages'];
+  return new Promise((res, rej) => {
+    const tx = db.transaction(names, 'readonly');
+    const out = {};
+    names.forEach(n => { const r = tx.objectStore(n).getAll(); r.onsuccess = () => { out[n] = r.result || []; }; });
+    tx.oncomplete = () => res(out);
+    tx.onerror = () => rej(tx.error);
+  });
+}
+
+function applySettingsFromNotifications(all) {
+  const a = all.find(n => n.type === 'SYSTEM_SETTING' && n.key === 'assistantSalaryAccess');
+  assistantSalaryAccess = a ? !!a.value : false;
+  const e = all.find(n => n.type === 'SYSTEM_SETTING' && n.key === 'eliteAccess');
+  eliteAccess = e ? !!e.value : false;
+  const r = all.find(n => n.type === 'SYSTEM_SETTING' && n.key === 'currencyRates');
+  currencyRates = r ? r.value : { aedToInr: null, aedToUsd: null };
+  const p = all.find(n => n.type === 'SYSTEM_SETTING' && n.key === 'pendingCurrencyRequest');
+  pendingCurrencyRequest = p ? p.value : null;
+}
+
+function fileToBase64(file) {
+  return new Promise((res, rej) => {
+    const reader = new FileReader();
+    reader.onload = () => res(reader.result);
+    reader.onerror = err => rej(err);
+    reader.readAsDataURL(file);
+  });
+}
+
+function toast(msg, type = 'info') {
+  const host = document.getElementById('toastHost');
+  const colors = { info: 'border-neon-cyan/40 text-neon-cyan', success: 'border-neon-gold/40 text-neon-gold', error: 'border-neon-pink/40 text-neon-pink' };
+  const el = document.createElement('div');
+  el.className = `toast-enter bg-base-900 border ${colors[type]} rounded-xl px-4 py-2 text-xs font-bold shadow-2xl max-w-xs`;
+  el.textContent = msg;
+  host.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3000);
+}
+
+function defaultAvatar(name) { return `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(name || 'user')}`; }
+function isInfiniteUser(user) { return user && (user.name || '').toLowerCase() === 'ahtisham'; }
+function escapeHtml(str) {
+  return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[s]);
+}
+
+/* USER DUPLICATE GUARD
+   Identity is username/email, NEVER memberId: historic backups contain
+   different real people sharing V-88 and V-95. Existing rows are retained. */
+function userIdentityKeys(user) {
+  const keys = [];
+  const username = String(user?.username || '').trim().toLowerCase();
+  const email = String(user?.email || '').trim().toLowerCase();
+  if (username) keys.push('u:' + username);
+  if (email) keys.push('e:' + email);
+  return keys;
+}
+function dedupeUsersForDisplay(users) {
+  const out = [], keyToIndex = new Map();
+  for (const user of (users || [])) {
+    const keys = userIdentityKeys(user);
+    let match = -1;
+    for (const key of keys) if (keyToIndex.has(key)) { match = keyToIndex.get(key); break; }
+    if (match < 0) {
+      const idx = out.push(user) - 1;
+      keys.forEach(key => keyToIndex.set(key, idx));
+      continue;
+    }
+    /* Keep one visible card, prefer the record with more recently synced data;
+       keep the original IndexedDB id so buttons still target the retained row. */
+    const old = out[match];
+    const oldStamp = Number(old?._velvetSyncUpdatedAt) || 0;
+    const newStamp = Number(user?._velvetSyncUpdatedAt) || 0;
+    const preferred = newStamp > oldStamp ? user : old;
+    const secondary = preferred === old ? user : old;
+    out[match] = { ...secondary, ...preferred, id: old.id };
+    userIdentityKeys(out[match]).forEach(key => keyToIndex.set(key, match));
+  }
+  return out;
+}
+async function addUserIfNotDuplicate(user) {
+  const all = await dbGetAll('users');
+  const keys = userIdentityKeys(user);
+  const duplicate = all.find(existing => userIdentityKeys(existing).some(k => keys.includes(k)));
+  if (duplicate) return { added: false, existing: duplicate };
+  await dbAdd('users', user);
+  return { added: true, existing: null };
+}
+
+/* ============================================================
+   MEMBER ID AUTO-ASSIGN (V-N format support)
+   ============================================================ */
+function extractMemberIdNumber(val) {
+  const m = String(val ?? '').match(/(\d+)\s*$/);
+  return m ? Number(m[1]) : 0;
+}
+async function nextMemberId() {
+  const users = await dbGetAll('users');
+  let max = 0;
+  users.forEach(u => { const v = extractMemberIdNumber(u.memberId); if (v > max) max = v; });
+  return 'V-' + (max + 1);
+}
+async function ensureMemberIds(users) {
+  let max = 0;
+  users.forEach(u => { const v = extractMemberIdNumber(u.memberId); if (v > max) max = v; });
+  let changed = false;
+  for (const u of users) {
+    if (!u.memberId || String(u.memberId).trim() === '') {
+      max += 1; u.memberId = 'V-' + max;
+      await dbPut('users', u);
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+/* ============================================================
+   ACCESS PERSISTENCE
+   ============================================================ */
+async function loadAssistantSalaryAccess() {
+  try {
+    const all = await dbGetAll('notifications');
+    const setting = all.find(n => n.type === 'SYSTEM_SETTING' && n.key === 'assistantSalaryAccess');
+    assistantSalaryAccess = setting ? !!setting.value : false;
+  } catch (_) { assistantSalaryAccess = false; }
+}
+async function saveAssistantSalaryAccess(value) {
+  const all = await dbGetAll('notifications');
+  const existing = all.find(n => n.type === 'SYSTEM_SETTING' && n.key === 'assistantSalaryAccess');
+  if (existing) { existing.value = value; await dbPut('notifications', existing); }
+  else { await dbAdd('notifications', { type: 'SYSTEM_SETTING', key: 'assistantSalaryAccess', value }); }
+  assistantSalaryAccess = value;
+}
+async function loadEliteAccess() {
+  try {
+    const all = await dbGetAll('notifications');
+    const setting = all.find(n => n.type === 'SYSTEM_SETTING' && n.key === 'eliteAccess');
+    eliteAccess = setting ? !!setting.value : false;
+  } catch (_) { eliteAccess = false; }
+}
+async function saveEliteAccess(value) {
+  const all = await dbGetAll('notifications');
+  const existing = all.find(n => n.type === 'SYSTEM_SETTING' && n.key === 'eliteAccess');
+  if (existing) { existing.value = value; await dbPut('notifications', existing); }
+  else { await dbAdd('notifications', { type: 'SYSTEM_SETTING', key: 'eliteAccess', value }); }
+  eliteAccess = value;
+}
+async function loadCurrencyState() {
+  try {
+    const all = await dbGetAll('notifications');
+    const rates = all.find(n => n.type === 'SYSTEM_SETTING' && n.key === 'currencyRates');
+    currencyRates = rates ? rates.value : { aedToInr: null, aedToUsd: null };
+    const pending = all.find(n => n.type === 'SYSTEM_SETTING' && n.key === 'pendingCurrencyRequest');
+    pendingCurrencyRequest = pending ? pending.value : null;
+  } catch (_) { currencyRates = { aedToInr: null, aedToUsd: null }; pendingCurrencyRequest = null; }
+}
+async function saveCurrencyRates(rates) {
+  const all = await dbGetAll('notifications');
+  const existing = all.find(n => n.type === 'SYSTEM_SETTING' && n.key === 'currencyRates');
+  if (existing) { existing.value = rates; await dbPut('notifications', existing); }
+  else { await dbAdd('notifications', { type: 'SYSTEM_SETTING', key: 'currencyRates', value: rates }); }
+  currencyRates = rates;
+}
+async function savePendingCurrencyRequest(req) {
+  const all = await dbGetAll('notifications');
+  const existing = all.find(n => n.type === 'SYSTEM_SETTING' && n.key === 'pendingCurrencyRequest');
+  if (existing) { existing.value = req; await dbPut('notifications', existing); }
+  else { await dbAdd('notifications', { type: 'SYSTEM_SETTING', key: 'pendingCurrencyRequest', value: req }); }
+  pendingCurrencyRequest = req;
+}
+
+/* ============================================================
+   EXPORT / IMPORT
+   ============================================================ */
+async function exportAllData() {
+  try {
+    const data = {
+      version: 4, exportedAt: new Date().toISOString(),
+      users: await dbGetAll('users'), approvals: await dbGetAll('approvals'),
+      elections: await dbGetAll('elections'), complaints: await dbGetAll('complaints'),
+      notices: await dbGetAll('notices'), notifications: await dbGetAll('notifications'),
+      mgmtMessages: await dbGetAll('mgmtMessages'), memberMessages: await dbGetAll('memberMessages'),
+      logo: localStorage.getItem('valvut_logo') || ''
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    a.href = url; a.download = `velvet-backup-${stamp}.json`;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast('✅ Data exported!', 'success');
+  } catch (err) { toast('Export failed: ' + err.message, 'error'); }
+}
+
+async function importAllData(file) {
+  try {
+    const text = await file.text();
+    const data = JSON.parse(text);
+    if (!data || !Array.isArray(data.users)) { toast('Invalid backup', 'error'); return; }
+    if (!confirm(`⚠️ Replace ALL data with backup from ${data.exportedAt || 'unknown'}?\n\nUsers: ${data.users?.length || 0}`)) return;
+
+    for (const s of ['users','approvals','elections','complaints','notices','notifications','mgmtMessages','memberMessages']) {
+      try { await dbClear(s); } catch (_) {}
+    }
+
+    let maxId = 0;
+    data.users.forEach(u => { const v = extractMemberIdNumber(u.memberId); if (v > maxId) maxId = v; });
+
+    for (const u of (data.users || [])) {
+      const { id, ...rest } = u;
+      if (!rest.monthlySalary && rest.monthlySalary !== 0) rest.monthlySalary = Number(rest.walletBalance) || 0;
+      if (!rest.memberId || String(rest.memberId).trim() === '') { maxId += 1; rest.memberId = 'V-' + maxId; }
+      const addResult = await addUserIfNotDuplicate(rest);
+      if (!addResult.added) { toast(`Existing user found: ${addResult.existing.name}. Existing record preserved.`, 'error'); return; }
+    }
+    for (const a of (data.approvals || [])) { const { id, ...rest } = a; await dbAdd('approvals', rest); }
+    for (const e of (data.elections || [])) { const { id, ...rest } = e; await dbAdd('elections', rest); }
+    for (const c of (data.complaints || [])) { const { id, ...rest } = c; await dbAdd('complaints', rest); }
+    for (const n of (data.notices || [])) { const { id, ...rest } = n; await dbAdd('notices', rest); }
+    for (const n of (data.notifications || [])) { const { id, ...rest } = n; await dbAdd('notifications', rest); }
+    for (const m of (data.mgmtMessages || [])) { const { id, ...rest } = m; await dbAdd('mgmtMessages', rest); }
+    for (const m of (data.memberMessages || [])) { const { id, ...rest } = m; await dbAdd('memberMessages', rest); }
+
+    if (data.logo) { localStorage.setItem('valvut_logo', data.logo); applyLogoToUI(data.logo); try { var lr = indexedDB.open('VelvetPortalDB');lr.onupgradeneeded = function () { try { var d = lr.result; if (!d.objectStoreNames.contains('settings')) d.createObjectStore('settings', { keyPath: 'key' }); } catch (e) {} };lr.onsuccess = function () { var ldb = lr.result;try { var ltx = ldb.transaction('settings', 'readwrite'); ltx.objectStore('settings').put({ key: 'logo', val: data.logo });ltx.oncomplete = function () { try { ldb.close(); } catch (e) {} }; }catch (e) { try { ldb.close(); } catch (e2) {} } };lr.onerror = function () {}; } catch (_) {}try { window.VS && window.VS.cloud && window.VS.cloud.markDirty('VelvetPortalDB'); } catch (_) {} }
+    await loadAssistantSalaryAccess();
+    await loadEliteAccess();
+    await loadCurrencyState();
+    toast('✅ Imported! Logging out...', 'success');
+    broadcastChange();
+    setTimeout(() => { activeUser = null; location.reload(); }, 1200);
+  } catch (err) { toast('Import failed: ' + err.message, 'error'); }
+}
+
+document.getElementById('exportBtn')?.addEventListener('click', exportAllData);
+document.getElementById('quickExportBtn')?.addEventListener('click', exportAllData);
+document.getElementById('importBtn')?.addEventListener('click', () => document.getElementById('importFileInput').click());
+document.getElementById('quickImportBtn')?.addEventListener('click', () => document.getElementById('importFileInput').click());
+document.getElementById('importFileInput')?.addEventListener('change', async (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  await importAllData(file);
+  e.target.value = '';
+});
+
+/* ============================================================
+   ROLE CHECKERS
+   ============================================================ */
+function hasRole(role) { return !!activeUser && (activeUser.role || '') === role; }
+function isAhtisham() { return hasRole('Super Admin Ahtisham') || (activeUser && activeUser.name.toLowerCase() === 'ahtisham'); }
+function isQueen() { return hasRole('Super Admin Queen'); }
+function isAssistantQueen() { return hasRole('Assistant Queen'); }
+function isElite() { return hasRole('Elite Member'); }
+function isEliteRecruiterRole() { return hasRole('Elite & Recruiter'); }
+function isRecruiter() { return isElite() || isEliteRecruiterRole(); }
+function isOfficialRep() { return hasRole('Official Representative of Temporary Girls'); }
+function isManagement() { return isAhtisham() || isQueen() || isAssistantQueen() || isElite() || isEliteRecruiterRole() || isOfficialRep(); }
+function canPostNotice() { return isAhtisham() || isQueen() || isAssistantQueen(); }
+function canControllerAccess() { return isAhtisham() || isQueen(); }
+function canEliteControllerAccess() { return isElite() && eliteAccess; }
+function canChangeCredentials() { return isManagement(); }
+function canChangeRating() { return isAhtisham() || isQueen(); }
+function canChangeStatus() { return isAhtisham() || isQueen(); }
+function canChangeMemberId() { return isAhtisham() || isQueen() || isAssistantQueen() || isElite() || isOfficialRep(); }
+function canChangeSalary() {
+  if (isAhtisham() || isQueen()) return true;
+  if (isAssistantQueen() && assistantSalaryAccess) return true;
+  return false;
+}
+function canShareBalance() { return isAhtisham() || isAssistantQueen(); }
+function canSeeUserInRoster(u) {
+  if (isAhtisham() || isManagement()) return u.name.toLowerCase() !== 'ahtisham' || isAhtisham();
+  return u.id === activeUser.id;
+}
+function nidhiUserAvatar(users) {
+  const n = users.find(u => u.name.toLowerCase() === 'nidhi malik');
+  return n ? (n.avatarUrl || defaultAvatar('Nidhi Malik')) : defaultAvatar('Nidhi Malik');
+}
+
+/* ============================================================
+   POPUP / LOGIN-AS
+   ============================================================ */
+function showPopup(title, bodyHtml) {
+  document.getElementById('popupTitle').textContent = title;
+  document.getElementById('popupBody').innerHTML = bodyHtml;
+  document.getElementById('popupOverlay').classList.remove('hidden');
+}
+function closePopup() { document.getElementById('popupOverlay').classList.add('hidden'); }
+
+let loginAsTargetId = null;
+async function openLoginAs(id) {
+  const u = await dbGet('users', id);
+  if (!u) { toast('User not found', 'error'); return; }
+  loginAsTargetId = id;
+  document.getElementById('loginAsAvatar').src = avatarSrc(u.avatarUrl, u.name);
+  document.getElementById('loginAsName').textContent = u.name;
+  document.getElementById('loginAsRole').textContent = u.role;
+  document.getElementById('loginAsMemberId').textContent = u.memberId ?? '—';
+  document.getElementById('loginAsUsername').textContent = u.username || '—';
+  document.getElementById('loginAsPassword').textContent = u.password || '—';
+  document.getElementById('loginAsEmail').textContent = u.email || '—';
+  document.getElementById('loginAsMemberType').textContent = u.memberType || '—';
+  document.getElementById('loginAsRating').textContent = (u.rating ?? 'N/A');
+  document.getElementById('loginAsSalary').textContent = fmtAED(u.monthlySalary, u);
+  document.getElementById('loginAsBalance').textContent = fmtAED(u.walletBalance, u);
+  document.getElementById('loginAsStatus').textContent = u.status || 'Active';
+  document.getElementById('loginAsInsta').textContent = u.instaUrl || '—';
+  document.getElementById('loginAsOverlay').classList.remove('hidden');
+}
+function closeLoginAs() {
+  document.getElementById('loginAsOverlay').classList.add('hidden');
+  loginAsTargetId = null;
+}
+document.getElementById('loginAsConfirmBtn').addEventListener('click', async () => {
+  if (!loginAsTargetId) return;
+  const targetUser = await dbGet('users', loginAsTargetId);
+  if (!targetUser) { toast('User not found', 'error'); closeLoginAs(); return; }
+  activeUser = targetUser;
+  await loadAssistantSalaryAccess(); await loadEliteAccess(); await loadCurrencyState();
+  document.getElementById('currentUserBadge').classList.remove('hidden');
+  document.getElementById('currentUserBadge').classList.add('flex');
+  document.getElementById('sessionUserName').textContent = targetUser.name;
+  document.getElementById('sessionUserRole').textContent = targetUser.role;
+  const avatar = document.getElementById('sessionUserAvatar');
+  if (avatar) avatar.src = targetUser.avatarUrl || defaultAvatar(targetUser.name);
+  closeLoginAs();
+  toast(`🔓 Logged in as ${targetUser.name}`, 'success');
+  broadcastChange();
+  await renderAll();
+});
+
+/* ============================================================
+   NOTIFICATIONS
+   ============================================================ */
+async function createNotification(targetUserId, title, message) {
+  await dbAdd('notifications', { targetUserId: Number(targetUserId), title, message, createdAt: new Date().toISOString(), seen: false });
+}
+const _shownNotifIds = new Set();
+function checkNotificationsFromData(all) {
+  if (!activeUser || !activeUser.hasLoggedIn) return;
+  const overlay = document.getElementById('popupOverlay');
+  if (overlay && !overlay.classList.contains('hidden')) return;
+  const mine = all.filter(n => n.type !== 'SYSTEM_SETTING' && n.targetUserId === activeUser.id && !n.seen && !_shownNotifIds.has(n.id));
+  if (!mine.length) return;
+  let html = `<div class="space-y-2">`;
+  mine.forEach(n => { html += `<div class="bg-base-900 p-3 rounded-lg border border-base-800"><p class="text-xs font-bold text-neon-gold">${escapeHtml(n.title)}</p><p class="text-xs text-base-200 mt-1 msg-bubble">${escapeHtml(n.message)}</p></div>`; });
+  html += `</div>`;
+  showPopup('🔔 You have new updates!', html);
+  toast(`🔔 ${mine.length} new update(s) received`, 'info');
+  mine.forEach(n => { _shownNotifIds.add(n.id); n.seen = true; dbPut('notifications', n).catch(() => {}); });
+}
+async function showPendingNotifications() {
+  if (!activeUser) return;
+  const all = await dbGetAll('notifications');
+  checkNotificationsFromData(all);
+}
+
+/* ============================================================
+   LOGO
+   ============================================================ */
+function applyLogoToUI(dataUrl) {
+  const authImg = document.getElementById('authLogoImg');
+  const authFallback = document.getElementById('authLogoFallback');
+  const headerImg = document.getElementById('headerLogoImg');
+  const headerFallback = document.getElementById('headerLogoFallback');
+  if (dataUrl) {
+    authImg.src = dataUrl; authImg.classList.remove('hidden'); authFallback.classList.add('hidden');
+    headerImg.src = dataUrl; headerImg.classList.remove('hidden'); headerFallback.classList.add('hidden');
+  } else {
+    authImg.classList.add('hidden'); authFallback.classList.remove('hidden');
+    headerImg.classList.add('hidden'); headerFallback.classList.remove('hidden');
+  }
+}
+async function saveLogo(dataUrl) {
+  try { localStorage.setItem('valvut_logo', dataUrl || ''); } catch (_) {}
+  applyLogoToUI(dataUrl);
+  try { var lr = indexedDB.open('VelvetPortalDB');lr.onupgradeneeded = function () { try { var d = lr.result; if (!d.objectStoreNames.contains('settings')) d.createObjectStore('settings', { keyPath: 'key' }); } catch (e) {} };lr.onsuccess = function () { var ldb = lr.result;try { var ltx = ldb.transaction('settings', 'readwrite'); ltx.objectStore('settings').put({ key: 'logo', val: dataUrl });ltx.oncomplete = function () { try { ldb.close(); } catch (e) {} }; }catch (e) { try { ldb.close(); } catch (e2) {} } };lr.onerror = function () {}; } catch (_) {}try { window.VS && window.VS.cloud && window.VS.cloud.markDirty('VelvetPortalDB'); } catch (_) {}
+}
+document.getElementById('authLogoInput').addEventListener('change', async (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  await saveLogo(await fileToBase64(file));
+  toast('Logo updated!', 'success');
+});
+document.getElementById('headerLogoInput').addEventListener('change', async (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  await saveLogo(await fileToBase64(file));
+  toast('Logo updated!', 'success');
+});
+(function loadLogo() {
+  try { const saved = localStorage.getItem('valvut_logo'); if (saved) applyLogoToUI(saved); } catch (_) {}
+  try {
+    const lr = indexedDB.open('VelvetPortalDB');
+    lr.onsuccess = function () {
+      const ldb = lr.result;
+      try {
+        const gq = ldb.transaction('settings', 'readonly').objectStore('settings').get('logo');
+        gq.onsuccess = function () {
+          if (gq.result && gq.result.val && !localStorage.getItem('valvut_logo')) applyLogoToUI(gq.result.val);
+          try { ldb.close(); } catch (e) {}
+        };
+        gq.onerror = function () { try { ldb.close(); } catch (e) {} };
+      } catch (e) { try { ldb.close(); } catch (e2) {} }
+    };
+    lr.onerror = function () {};
+  } catch (_) {}
+})();
+window.addEventListener('velvet-cloud-update', () => {
+  try { const lg = localStorage.getItem('valvut_logo'); if (lg) applyLogoToUI(lg); } catch (_) {}
+});
+
+/* ============================================================
+   AUTH
+   ============================================================ */
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const loginValue = document.getElementById('loginEmail').value.trim().toLowerCase();
+    const pass = document.getElementById('loginPassword').value;
+    const users = await dbGetAll('users');
+    await ensureMemberIds(users);
+    const found = users.find(u =>
+      (String(u.username || '').toLowerCase() === loginValue || String(u.email || '').toLowerCase() === loginValue) &&
+      String(u.password || '') === pass);
+    if (!found) { toast('Invalid credentials', 'error'); return; }
+    activeUser = found;
+    await loadAssistantSalaryAccess(); await loadEliteAccess(); await loadCurrencyState();
+    document.getElementById('authOverlay').classList.add('hidden');
+    document.getElementById('currentUserBadge').classList.remove('hidden');
+    document.getElementById('currentUserBadge').classList.add('flex');
+    document.getElementById('sessionUserName').textContent = found.name;
+    document.getElementById('sessionUserRole').textContent = found.role;
+    const avatar = document.getElementById('sessionUserAvatar');
+    if (avatar) avatar.src = found.avatarUrl || defaultAvatar(found.name);
+    toast(`Authenticated as ${found.name}`, 'success');
+    if (!activeUser.hasLoggedIn) {
+      activeUser.hasLoggedIn = true;
+      await dbPut('users', activeUser);
+      setTimeout(() => showPopup('🌟 Welcome to Velvet!', `<p class="text-sm">Welcome <span class="font-bold text-neon-gold">${escapeHtml(activeUser.name)}</span>!</p>`), 400);
+    }
+    await renderAll();
+    if (activeUser.hasLoggedIn) setTimeout(showPendingNotifications, 700);
+  } catch (err) { toast('Login error: ' + err.message, 'error'); }
+});
+
+document.getElementById('logoutBtn').addEventListener('click', () => {
+  activeUser = null; lastApprovalCount = 0; showConvertedColumns = false;
+  document.getElementById('currentUserBadge').classList.add('hidden');
+  document.getElementById('currentUserBadge').classList.remove('flex');
+  document.getElementById('authOverlay').classList.remove('hidden');
+  document.getElementById('loginPassword').value = '';
+  toast('Logged out', 'info');
+});
+
+/* ============================================================
+   RENDER ALL
+   ============================================================ */
+async function _renderAllImpl() {
+  if (!activeUser) return;
+  const data = await readAllStores();
+  if (!activeUser) return;
+  const { users: rawUsers, approvals, elections, complaints, notices, mgmtMessages, memberMessages } = data;
+  const users = dedupeUsersForDisplay(rawUsers);
+  const fresh = users.find(u => u.id === activeUser.id);
+  if (fresh) activeUser = fresh;
+  applySettingsFromNotifications(data.notifications);
+
+  const _snap = _snapshotSelects();
+  const myPending = approvals.filter(a => a.status === 'PENDING' &&
+    ((a.nextApprover === 'Jaat Nia' && isQueen()) || (a.nextApprover === 'Ahtisham' && isAhtisham()) ||
+     (a.nextApprover === 'Assistant Queens' && isAssistantQueen()) || (a.nextApprover === 'Elite Member' && isElite())));
+  const _prevPending = lastApprovalCount;
+  lastApprovalCount = myPending.length;
+
+  const sessionAvatar = document.getElementById('sessionUserAvatar');
+  if (sessionAvatar) sessionAvatar.src = avatarSrc(activeUser.avatarUrl, activeUser.name);
+  document.getElementById('sessionUserName').textContent = activeUser.name;
+  document.getElementById('sessionUserRole').textContent = activeUser.role;
+
+  renderMyProfile(activeUser);
+  renderNotices(notices);
+
+  const currencyPanel = document.getElementById('currencyConverterPanel');
+  if (isAssistantQueen() || isElite()) {
+    currencyPanel.classList.remove('hidden');
+    renderCurrencyApprovalList(approvals);
+    renderPendingCurrencyRequest();
+    renderToggleConvertedColsBtn();
+  } else currencyPanel.classList.add('hidden');
+
+  const ctrlPanel = document.getElementById('controllerAccessPanel');
+  if (canControllerAccess()) { ctrlPanel.classList.remove('hidden'); renderControllerGirlSelect(users); }
+  else ctrlPanel.classList.add('hidden');
+
+  const eliteCtrlPanel = document.getElementById('eliteControllerPanel');
+  if (canEliteControllerAccess()) { eliteCtrlPanel.classList.remove('hidden'); renderEliteGirlSelect(users); }
+  else eliteCtrlPanel.classList.add('hidden');
+
+  const assistantSalaryPanel = document.getElementById('assistantSalaryPanel');
+  if (isAssistantQueen() && assistantSalaryAccess) {
+    assistantSalaryPanel.classList.remove('hidden');
+    renderAssistantSalaryGirlSelect(users);
+    renderAssistantSalaryStatusMsg(approvals);
+  } else assistantSalaryPanel.classList.add('hidden');
+
+  const offRepPanel = document.getElementById('officialRepPanel');
+  if (isOfficialRep()) {
+    offRepPanel.classList.remove('hidden');
+    renderOfficialRepGirlSelect(users);
+    renderOfficialRepGirlsTable(users);
+    renderOfficialRepStatus(approvals);
+  } else offRepPanel.classList.add('hidden');
+
+  const ahtishamSection = document.getElementById('ahtishamPanel');
+  if (isAhtisham()) {
+    ahtishamSection.classList.remove('hidden');
+    renderAhtishamApprovals(approvals);
+    renderCandidateChecklist(users);
+    renderAssistantSalaryToggle();
+    renderEliteAccessToggle('toggleEliteAccessBtn', 'eliteAccessStatus');
+  } else ahtishamSection.classList.add('hidden');
+
+  const jaatNiaSection = document.getElementById('jaatNiaApprovalPanel');
+  if (isQueen()) {
+    jaatNiaSection.classList.remove('hidden');
+    renderJaatNiaApprovals(approvals);
+    renderEliteAccessToggle('toggleEliteAccessJaatBtn', 'eliteAccessJaatStatus');
+  } else jaatNiaSection.classList.add('hidden');
+
+  const assistantApprovalSection = document.getElementById('assistantQueenApprovalPanel');
+  if (isAssistantQueen()) {
+    assistantApprovalSection.classList.remove('hidden');
+    renderAssistantQueenApprovals(approvals);
+  } else assistantApprovalSection.classList.add('hidden');
+
+  const salarySection = document.getElementById('salaryTransferPanel');
+  if (canShareBalance()) { salarySection.classList.remove('hidden'); renderSalaryTargetSelect(users); }
+  else salarySection.classList.add('hidden');
+
+  const recruit = document.getElementById('recruitmentPanel');
+  if (isRecruiter() || isQueen()) {
+    recruit.classList.remove('hidden');
+    if (isQueen()) document.getElementById('recruitmentHelp').textContent = 'Queen → Ahtisham final approval.';
+    else document.getElementById('recruitmentHelp').textContent = 'Elite Member / Elite & Recruiter → Assistant Queen approval → Queen approval → Ahtisham final approval.';
+  } else recruit.classList.add('hidden');
+
+  const mgmtPanel = document.getElementById('managementMessengerPanel');
+  if (isManagement()) { mgmtPanel.classList.remove('hidden'); renderMgmtRecipientSelect(users); renderMgmtMessages(mgmtMessages); }
+  else mgmtPanel.classList.add('hidden');
+
+  const memberMsgPanel = document.getElementById('memberMessagingPanel');
+  if (isAssistantQueen()) { memberMsgPanel.classList.remove('hidden'); renderMemberMsgRecipientSelect(users); renderMemberMsgInbox(memberMessages, users); }
+  else memberMsgPanel.classList.add('hidden');
+
+  const myMsgPanel = document.getElementById('myMessagesPanel');
+  if (!isManagement()) { myMsgPanel.classList.remove('hidden'); renderMyMessagesInbox(memberMessages, complaints); }
+  else myMsgPanel.classList.add('hidden');
+
+  const rosterUsers = users.filter(canSeeUserInRoster);
+  renderMemberTable(rosterUsers);
+  applyConvertedColumnsVisibility();
+  renderComplaints(complaints);
+  renderRecruitmentApprovals(approvals);
+  renderElections(elections);
+
+  _restoreSelects(_snap);
+
+  if (myPending.length > _prevPending) toast(`🔔 You have ${myPending.length} pending approval(s)`, 'info');
+  checkNotificationsFromData(data.notifications);
+}
+
+let _rendering = false, _queued = false, _waiters = [];
+function renderAll() {
+  return new Promise(resolve => {
+    _waiters.push(resolve);
+    if (_rendering) { _queued = true; return; }
+    _runRender();
+  });
+}
+async function _runRender() {
+  _rendering = true;
+  try {
+    do {
+      _queued = false;
+      const batch = _waiters; _waiters = [];
+      try { if (activeUser) await _renderAllImpl(); } catch (err) { console.error('renderAll error:', err); }
+      batch.forEach(r => r());
+    } while (_queued || _waiters.length);
+  } finally { _rendering = false; }
+}
+
+function _snapshotSelects() {
+  const snap = { sel: {}, ta: {}, focusId: null, selStart: null, selEnd: null };
+  document.querySelectorAll('select[id]').forEach(el => { snap.sel[el.id] = el.value; });
+  document.querySelectorAll('textarea[id]').forEach(el => { snap.ta[el.id] = el.value; });
+  const ae = document.activeElement;
+  if (ae && ae.id) { snap.focusId = ae.id; try { snap.selStart = ae.selectionStart; snap.selEnd = ae.selectionEnd; } catch (_) {} }
+  return snap;
+}
+function _restoreSelects(snap) {
+  Object.keys(snap.sel).forEach(id => {
+    const el = document.getElementById(id);
+    if (el && snap.sel[id] && el.value !== snap.sel[id] && Array.from(el.options).some(o => o.value === snap.sel[id])) el.value = snap.sel[id];
+  });
+  Object.keys(snap.ta).forEach(id => {
+    const el = document.getElementById(id);
+    if (el && snap.ta[id] && el.value !== snap.ta[id]) el.value = snap.ta[id];
+  });
+  if (snap.focusId) {
+    const el = document.getElementById(snap.focusId);
+    if (el && document.activeElement !== el) {
+      try { el.focus(); if (snap.selStart !== null && el.setSelectionRange) el.setSelectionRange(snap.selStart, snap.selEnd); } catch (_) {}
+    }
+  }
+}
+
+/* ============================================================
+   ASSISTANT QUEEN SALARY CONTROLLER
+   ============================================================ */
+function renderAssistantSalaryGirlSelect(users) {
+  const sel = document.getElementById('assistantSalaryGirlSelect');
+  if (!sel) return;
+  const girls = users.filter(u => u.name.toLowerCase() !== 'ahtisham' && !isInfiniteUser(u));
+  sel.innerHTML = '<option value="">-- Select Member --</option>' + girls.map(g => `<option value="${g.id}">${g.name} (ID: ${g.memberId ?? '—'}) — ${fmtAED(g.monthlySalary, g)}</option>`).join('');
+}
+document.getElementById('assistantSalaryGirlSelect')?.addEventListener('change', async (e) => {
+  const id = Number(e.target.value);
+  if (!id) return;
+  const user = await dbGet('users', id);
+  if (user) {
+    document.getElementById('assistantSalaryNewValue').value = user.monthlySalary ?? 0;
+    document.getElementById('assistantSalaryMemberId').value = user.memberId ?? '';
+    document.getElementById('assistantSalaryUsername').value = user.username || '';
+    document.getElementById('assistantSalaryRating').value = user.rating ?? 0;
+    document.getElementById('assistantSalaryRole').value = user.role || 'Permanent Member';
+    document.getElementById('assistantSalaryMemberType').value = user.memberType || 'Temporary';
+    document.getElementById('assistantSalaryAccountStatus').value = user.status || 'Active';
+  }
+});
+document.getElementById('assistantSalaryForm')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!isAssistantQueen() || !assistantSalaryAccess) { toast('Access denied.', 'error'); return; }
+  const targetId = Number(document.getElementById('assistantSalaryGirlSelect').value);
+  const newSalary = Number(document.getElementById('assistantSalaryNewValue').value) || 0;
+  if (!targetId) { toast('Select a member first.', 'error'); return; }
+  const targetUser = await dbGet('users', targetId);
+  if (!targetUser || isInfiniteUser(targetUser)) { toast('Invalid member.', 'error'); return; }
+  const _mid = String(document.getElementById('assistantSalaryMemberId').value || '').trim();
+  const newMemberId = _mid === '' ? targetUser.memberId : _mid;
+  const newUsername = document.getElementById('assistantSalaryUsername').value.trim();
+  const newRating = Number(document.getElementById('assistantSalaryRating').value);
+  const newRole = document.getElementById('assistantSalaryRole').value;
+  const newMemberType = document.getElementById('assistantSalaryMemberType').value;
+  const newStatus = document.getElementById('assistantSalaryAccountStatus').value;
+  await dbAdd('approvals', {
+    type: 'EDIT_MEMBER_DETAILS', requester: activeUser.name, targetUserId: targetId,
+    newData: { memberId: newMemberId, username: newUsername, rating: newRating, role: newRole, memberType: newMemberType, status: newStatus, monthlySalary: newSalary },
+    title: 'Assistant Queen Member Edit Request',
+    description: `${activeUser.name} requested: MemberID ${newMemberId}, @${newUsername}, Rating ${newRating}, Role ${newRole}, ${newMemberType}, ${newStatus}, Salary ${fmtAED(newSalary)}`,
+    nextApprover: 'Jaat Nia', status: 'PENDING'
+  });
+  document.getElementById('assistantSalaryGirlSelect').value = '';
+  document.getElementById('assistantSalaryNewValue').value = '';
+  document.getElementById('assistantSalaryMemberId').value = '';
+  document.getElementById('assistantSalaryUsername').value = '';
+  document.getElementById('assistantSalaryRating').value = '';
+  toast('Request sent to Jaat Nia.', 'success');
+  broadcastChange(); await renderAll();
+});
+function renderAssistantSalaryStatusMsg(approvals) {
+  const el = document.getElementById('assistantSalaryStatusMsg');
+  if (!el) return;
+  const mine = approvals.filter(a => (a.type === 'ASSISTANT_SALARY_EDIT' || a.type === 'EDIT_MEMBER_DETAILS') && a.requester === activeUser.name && a.status === 'PENDING');
+  el.innerHTML = mine.length
+    ? `<span class="text-neon-gold font-bold">⏳ ${mine.length} pending request(s) awaiting Jaat Nia approval.</span>`
+    : `<span class="text-base-500">No pending requests.</span>`;
+}
+
+/* ============================================================
+   OFFICIAL REP
+   ============================================================ */
+function renderOfficialRepGirlSelect(users) {
+  const sel = document.getElementById('officialRepGirlSelect');
+  if (!sel) return;
+  const temps = users.filter(u => u.memberType === 'Temporary' || u.memberType === 'Temporary Member');
+  sel.innerHTML = '<option value="">-- Select Temporary Girl --</option>' +
+    temps.map(g => `<option value="${g.id}">${escapeHtml(g.name)} (ID: ${g.memberId ?? '—'})</option>`).join('');
+}
+function renderOfficialRepGirlsTable(users) {
+  const body = document.getElementById('officialRepGirlsTable');
+  if (!body) return;
+  const temps = users.filter(u => u.memberType === 'Temporary' || u.memberType === 'Temporary Member');
+  body.innerHTML = temps.length ? temps.map(g => `<tr class="hover:bg-base-900/50"><td class="py-2 px-2 font-bold text-neon-cyan">${escapeHtml(g.memberId ?? '—')}</td><td class="py-2 px-2 font-bold text-base-100">${escapeHtml(g.name)}</td></tr>`).join('')
+    : '<tr><td colspan="2" class="text-center text-[10px] text-base-500 py-3">No temporary girls.</td></tr>';
+}
+function renderOfficialRepStatus(approvals) {
+  const el = document.getElementById('officialRepStatus');
+  if (!el) return;
+  const mine = approvals.filter(a => a.type === 'OFFICIAL_REP_MEMBER_ID' && a.requester === activeUser.name && a.status === 'PENDING');
+  if (mine.length) el.innerHTML = `<span class="text-neon-gold font-bold">⏳ ${mine.length} pending request(s).</span>`;
+  else el.innerHTML = `<span class="text-base-500">No pending requests.</span>`;
+}
+document.getElementById('officialRepForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!isOfficialRep()) { toast('Only Official Representative can submit this.', 'error'); return; }
+  const targetId = Number(document.getElementById('officialRepGirlSelect').value);
+  const newMemberId = String(document.getElementById('officialRepNewMemberId').value || '').trim();
+  if (!targetId || !newMemberId) { toast('Select girl and enter valid Member ID.', 'error'); return; }
+  const target = await dbGet('users', targetId);
+  if (!target) { toast('Member not found.', 'error'); return; }
+  await dbAdd('approvals', {
+    type: 'OFFICIAL_REP_MEMBER_ID', requester: activeUser.name, targetUserId: targetId,
+    newMemberId, oldMemberId: target.memberId,
+    title: 'Official Rep — Member ID Change Request',
+    description: `${activeUser.name} (Official Rep) requested Member ID change for ${target.name}: ${target.memberId ?? '—'} → ${newMemberId}. Stage 1: Elite → Stage 2: Assistant Queen → Stage 3: Queen.`,
+    nextApprover: 'Elite Member', stage: 1, status: 'PENDING'
+  });
+  document.getElementById('officialRepGirlSelect').value = '';
+  document.getElementById('officialRepNewMemberId').value = '';
+  toast('Request sent to Elite Member.', 'success');
+  broadcastChange(); await renderAll();
+});
+
+/* ============================================================
+   CONVERTED COLUMNS
+   ============================================================ */
+function renderToggleConvertedColsBtn() {
+  const btn = document.getElementById('toggleConvertedColsBtn');
+  if (!btn) return;
+  if (showConvertedColumns) {
+    btn.className = 'text-xs font-bold px-4 py-2 rounded-lg border transition bg-neon-pink/20 text-neon-pink border-neon-pink/50 hover:bg-neon-pink/30';
+    btn.textContent = '🙈 Hide Converted Columns';
+  } else {
+    btn.className = 'text-xs font-bold px-4 py-2 rounded-lg border transition bg-neon-purple/20 text-neon-purple border-neon-purple/50 hover:bg-neon-purple/30';
+    btn.textContent = '👁 Show Converted Columns';
+  }
+}
+function applyConvertedColumnsVisibility() {
+  document.querySelectorAll('.converted-col').forEach(el => {
+    if (showConvertedColumns) el.classList.remove('hidden');
+    else el.classList.add('hidden');
+  });
+}
+document.getElementById('toggleConvertedColsBtn')?.addEventListener('click', () => {
+  if (!isAssistantQueen() && !isElite()) { toast('Access denied.', 'error'); return; }
+  showConvertedColumns = !showConvertedColumns;
+  renderToggleConvertedColsBtn();
+  applyConvertedColumnsVisibility();
+  toast(showConvertedColumns ? '✅ Columns shown' : '🙈 Columns hidden', 'info');
+});
+
+function renderPendingCurrencyRequest() {
+  const statusEl = document.getElementById('currencyRequestStatus');
+  if (!statusEl) return;
+  if (pendingCurrencyRequest && pendingCurrencyRequest.status === 'PENDING') {
+    const stage = pendingCurrencyRequest.stage === 'Assistant Queens' ? 'Assistant Queens' : 'Jaat Nia';
+    statusEl.innerHTML = `<span class="text-neon-gold font-bold">⏳ Pending (${stage}):</span> 1 AED = ${pendingCurrencyRequest.aedToInr} INR | 1 AED = ${pendingCurrencyRequest.aedToUsd} USD — by ${escapeHtml(pendingCurrencyRequest.requester)}.`;
+  } else if (currencyRates.aedToInr && currencyRates.aedToUsd) {
+    statusEl.innerHTML = `<span class="text-neon-green font-bold">✅ Active:</span> 1 AED = ${currencyRates.aedToInr} INR | 1 AED = ${currencyRates.aedToUsd} USD.`;
+  } else {
+    statusEl.innerHTML = `<span class="text-base-500">No active rates.</span>`;
+  }
+}
+function renderCurrencyApprovalList(approvals) {
+  const host = document.getElementById('currencyApprovalList');
+  if (!host) return;
+  const currencyApprovals = approvals.filter(a => a.status === 'PENDING' && a.type === 'CURRENCY_CONVERSION');
+  const visible = currencyApprovals.filter(a => {
+    if (isAssistantQueen()) return a.nextApprover === 'Assistant Queens';
+    if (isQueen()) return a.nextApprover === 'Jaat Nia';
+    return false;
+  });
+  if (!visible.length) { host.innerHTML = ''; return; }
+  host.innerHTML = visible.map(a => {
+    const isAssistantStage = a.nextApprover === 'Assistant Queens';
+    const btnApprove = isAssistantStage ? `onclick="approveCurrencyRequestByAssistant(${a.id}, true)"` : `onclick="approveCurrencyRequest(${a.id}, true)"`;
+    const btnReject = isAssistantStage ? `onclick="approveCurrencyRequestByAssistant(${a.id}, false)"` : `onclick="approveCurrencyRequest(${a.id}, false)"`;
+    return `<div class="bg-base-900 p-3 rounded-xl border border-base-800 flex items-center justify-between gap-2 text-xs flex-wrap">
+      <div class="flex-1 min-w-0">
+        <p class="font-bold text-base-100">${escapeHtml(a.title)}</p>
+        <p class="text-[11px] text-base-400">${escapeHtml(a.description)}</p>
+        <span class="text-[10px] text-neon-gold">By: ${escapeHtml(a.requester)} • Stage: ${escapeHtml(a.nextApprover)}</span>
+      </div>
+      <div class="flex gap-2 flex-wrap">
+        <button ${btnApprove} class="bg-neon-green/20 text-neon-green border border-neon-green/40 px-2.5 py-1 rounded font-bold">Approve</button>
+        <button ${btnReject} class="bg-neon-pink/20 text-neon-pink border border-neon-pink/40 px-2.5 py-1 rounded font-bold">Reject</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+document.getElementById('currencyConvertForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!isAssistantQueen() && !isElite()) { toast('Access denied.', 'error'); return; }
+  const fd = new FormData(e.target);
+  const aedToInr = Number(fd.get('aedToInr'));
+  const aedToUsd = Number(fd.get('aedToUsd'));
+  if (!aedToInr || !aedToUsd) { toast('Enter valid rates.', 'error'); return; }
+  const isEliteReq = isElite();
+  const firstApprover = isEliteReq ? 'Assistant Queens' : 'Jaat Nia';
+  const description = isEliteReq
+    ? `1 AED = ${aedToInr} INR | 1 AED = ${aedToUsd} USD — by ${activeUser.name} (Elite).`
+    : `1 AED = ${aedToInr} INR | 1 AED = ${aedToUsd} USD — by ${activeUser.name}`;
+  await dbAdd('approvals', {
+    type: 'CURRENCY_CONVERSION', requester: activeUser.name, requesterRole: activeUser.role,
+    aedToInr, aedToUsd, title: 'Currency Conversion Rate Request', description,
+    nextApprover: firstApprover, status: 'PENDING'
+  });
+  await savePendingCurrencyRequest({ aedToInr, aedToUsd, requester: activeUser.name, status: 'PENDING', stage: firstApprover, fromElite: isEliteReq });
+  e.target.reset();
+  toast(isEliteReq ? 'Sent to Assistant Queens.' : 'Sent to Jaat Nia.', 'success');
+  broadcastChange(); await renderAll();
+});
+async function approveCurrencyRequestByAssistant(id, accept) {
+  const app = await dbGet('approvals', id);
+  if (!app || app.status !== 'PENDING' || app.type !== 'CURRENCY_CONVERSION') return;
+  if (!isAssistantQueen() || app.nextApprover !== 'Assistant Queens') { toast('Not authorized.', 'error'); return; }
+  if (!accept) {
+    app.status = 'REJECTED'; app.rejectedBy = activeUser.name;
+    await dbPut('approvals', app); await savePendingCurrencyRequest(null);
+    toast('Rejected.', 'info'); broadcastChange(); await renderAll(); return;
+  }
+  app.nextApprover = 'Jaat Nia';
+  app.title = (app.title || '') + ' — Approved by Assistant Queen';
+  app.description = (app.description || '') + ` | Approved by ${activeUser.name}.`;
+  await dbPut('approvals', app);
+  const reqObj = pendingCurrencyRequest || {};
+  reqObj.status = 'PENDING'; reqObj.stage = 'Jaat Nia';
+  await savePendingCurrencyRequest(reqObj);
+  toast('Sent to Jaat Nia.', 'success');
+  broadcastChange(); await renderAll();
+}
+async function approveCurrencyRequest(id, accept) {
+  const app = await dbGet('approvals', id);
+  if (!app || app.status !== 'PENDING' || app.type !== 'CURRENCY_CONVERSION') return;
+  if (!isQueen() || app.nextApprover !== 'Jaat Nia') { toast('Not authorized.', 'error'); return; }
+  if (accept) {
+    await saveCurrencyRates({ aedToInr: app.aedToInr, aedToUsd: app.aedToUsd });
+    await savePendingCurrencyRequest(null);
+    app.status = 'APPROVED'; await dbPut('approvals', app);
+    toast('✅ Rates approved!', 'success');
+  } else {
+    await savePendingCurrencyRequest(null);
+    app.status = 'REJECTED'; await dbPut('approvals', app);
+    toast('Rejected.', 'info');
+  }
+  broadcastChange(); await renderAll();
+}
+function applyConvertedSalaryDisplay() {
+  const box = document.getElementById('myConvertedSalaryBox');
+  if (!box) return;
+  if (currencyRates.aedToInr && currencyRates.aedToUsd && activeUser) {
+    const aed = Number(activeUser.monthlySalary) || 0;
+    const inr = aed * currencyRates.aedToInr;
+    const usd = aed * currencyRates.aedToUsd;
+    document.getElementById('mySalaryINR').textContent = fmtINR(inr);
+    document.getElementById('mySalaryUSD').textContent = fmtUSD(usd);
+    document.getElementById('mySalaryINRWords').textContent = toIndianWords(inr) + ' rupees';
+    box.classList.remove('hidden');
+  } else box.classList.add('hidden');
+}
+
+/* ============================================================
+   ACCESS TOGGLES
+   ============================================================ */
+function renderAssistantSalaryToggle() {
+  const btn = document.getElementById('toggleAssistantSalaryBtn');
+  const status = document.getElementById('assistantSalaryStatus');
+  if (!btn || !status) return;
+  if (assistantSalaryAccess) {
+    btn.className = 'text-xs font-bold px-5 py-2.5 rounded-lg border transition bg-neon-green/20 text-neon-green border-neon-green/50 hover:bg-neon-green/30';
+    btn.textContent = '✓ ACCESS ON — Click to Revoke';
+    status.textContent = 'Prachi & Preeti can request salary edits.';
+    status.className = 'text-[11px] text-neon-green';
+  } else {
+    btn.className = 'text-xs font-bold px-5 py-2.5 rounded-lg border transition bg-neon-pink/20 text-neon-pink border-neon-pink/50 hover:bg-neon-pink/30';
+    btn.textContent = '✕ ACCESS OFF — Click to Grant';
+    status.textContent = 'Prachi & Preeti cannot edit salaries.';
+    status.className = 'text-[11px] text-neon-pink';
+  }
+}
+document.getElementById('toggleAssistantSalaryBtn').addEventListener('click', async () => {
+  if (!isAhtisham()) { toast('Only Ahtisham can toggle.', 'error'); return; }
+  const newVal = !assistantSalaryAccess;
+  await saveAssistantSalaryAccess(newVal);
+  renderAssistantSalaryToggle();
+  toast(newVal ? '✅ Access GRANTED' : '⛔ Access REVOKED', newVal ? 'success' : 'info');
+  broadcastChange(); await renderAll();
+});
+function renderEliteAccessToggle(btnId, statusId) {
+  const btn = document.getElementById(btnId);
+  const status = document.getElementById(statusId);
+  if (!btn || !status) return;
+  if (eliteAccess) {
+    btn.className = 'text-xs font-bold px-5 py-2.5 rounded-lg border transition bg-neon-green/20 text-neon-green border-neon-green/50 hover:bg-neon-green/30';
+    btn.textContent = '✓ ACCESS ON — Click to Revoke';
+    status.textContent = 'Elite Members can request Role & Status edits.';
+    status.className = 'text-[11px] text-neon-green';
+  } else {
+    btn.className = 'text-xs font-bold px-5 py-2.5 rounded-lg border transition bg-neon-pink/20 text-neon-pink border-neon-pink/50 hover:bg-neon-pink/30';
+    btn.textContent = '✕ ACCESS OFF — Click to Grant';
+    status.textContent = 'Elite Members cannot edit Role & Status.';
+    status.className = 'text-[11px] text-neon-pink';
+  }
+}
+async function toggleEliteAccessHandler(btnId, statusId) {
+  const newVal = !eliteAccess;
+  await saveEliteAccess(newVal);
+  renderEliteAccessToggle(btnId, statusId);
+  toast(newVal ? '✅ Access GRANTED' : '⛔ Access REVOKED', newVal ? 'success' : 'info');
+  broadcastChange(); await renderAll();
+}
+document.getElementById('toggleEliteAccessBtn')?.addEventListener('click', () => {
+  if (!isAhtisham()) { toast('Only Ahtisham can toggle.', 'error'); return; }
+  toggleEliteAccessHandler('toggleEliteAccessBtn', 'eliteAccessStatus');
+});
+document.getElementById('toggleEliteAccessJaatBtn')?.addEventListener('click', () => {
+  if (!isQueen()) { toast('Only Jaat Nia can toggle.', 'error'); return; }
+  toggleEliteAccessHandler('toggleEliteAccessJaatBtn', 'eliteAccessJaatStatus');
+});
+
+/* ============================================================
+   NOTICES
+   ============================================================ */
+document.getElementById('noticeForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!canPostNotice()) { toast('Only management can post notices.', 'error'); return; }
+  const fd = new FormData(e.target);
+  const title = fd.get('title').trim();
+  const message = fd.get('message').trim();
+  if (!title || !message) return;
+  await dbAdd('notices', { title, message, postedBy: activeUser.name, createdAt: new Date().toISOString() });
+  e.target.reset();
+  toast('Notice posted!', 'success');
+  broadcastChange(); await renderAll();
+});
+async function renderNotices(notices) {
+  const form = document.getElementById('noticeForm');
+  if (canPostNotice()) form.classList.remove('hidden'); else form.classList.add('hidden');
+  const host = document.getElementById('noticesList');
+  if (!notices.length) { host.innerHTML = `<p class="text-xs text-base-500 text-center py-4">No notices yet.</p>`; return; }
+  host.innerHTML = notices.slice().reverse().map(n => `
+    <div class="bg-base-900/70 p-3 rounded-xl border border-base-800 flex items-start justify-between gap-3">
+      <div class="flex-1">
+        <p class="text-xs font-bold text-neon-gold">${escapeHtml(n.title)}</p>
+        <p class="text-xs text-base-200 mt-1 msg-bubble">${escapeHtml(n.message)}</p>
+        <p class="text-[9px] text-base-500 mt-1">By ${escapeHtml(n.postedBy)} • ${new Date(n.createdAt).toLocaleString()}</p>
+      </div>
+      ${canPostNotice() ? `<button onclick="deleteNotice(${n.id})" class="text-[10px] px-2 py-1 bg-neon-pink/15 text-neon-pink rounded font-bold">Remove</button>` : ''}
+    </div>`).join('');
+}
+async function deleteNotice(id) {
+  if (!canPostNotice()) { toast('Access denied.', 'error'); return; }
+  if (!confirm('Remove this notice?')) return;
+  await dbDelete('notices', id);
+  toast('Removed', 'info');
+  broadcastChange(); await renderAll();
+}
+
+/* ============================================================
+   PROFILE
+   ============================================================ */
+function renderMyProfile(u0) {
+  const u = u0 || activeUser;
+  document.getElementById('myAvatar').src = avatarSrc(u.avatarUrl, u.name);
+  document.getElementById('myName').textContent = u.name;
+  document.getElementById('myRoleBadge').textContent = u.role;
+  document.getElementById('myMemberTypeBadge').textContent = u.memberType;
+  document.getElementById('myMemberId').textContent = u.memberId ?? '—';
+  document.getElementById('myRating').textContent = (u.memberType === 'Temporary Member' || u.memberType === 'Temporary') ? 'N/A' : (u.rating ?? 'N/A');
+  document.getElementById('mySalary').textContent = fmtAED(u.monthlySalary, u);
+  document.getElementById('myBalance').textContent = fmtAED(u.walletBalance, u);
+  document.getElementById('myDesignation').textContent = u.role;
+  const insta = document.getElementById('myInstaLink');
+  if (u.instaUrl) { insta.href = u.instaUrl; insta.textContent = u.instaUrl.replace('https://',''); }
+  else { insta.href = '#'; insta.textContent = 'Not Provided'; }
+  const _instaIn = document.getElementById('uploadInstaInput');
+  if (document.activeElement !== _instaIn) _instaIn.value = u.instaUrl || '';
+  const _credIn = document.getElementById('credentialEmail');
+  if (document.activeElement !== _credIn) _credIn.value = u.email || u.username || '';
+  applyConvertedSalaryDisplay();
+}
+document.getElementById('credentialsForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!activeUser) return;
+  try {
+    const u = await dbGet('users', activeUser.id);
+    if (!u) return;
+    const email = document.getElementById('credentialEmail').value.trim();
+    const password = document.getElementById('credentialPassword').value;
+    if (!email || !password) { toast('Both fields required.', 'error'); return; }
+    u.username = email;
+    u.email = email.includes('@') ? email : (u.email || email);
+    u.password = password;
+    await dbPut('users', u);
+    activeUser = u;
+    document.getElementById('credentialPassword').value = '';
+    toast('Login updated!', 'success');
+    broadcastChange(); await renderAll();
+  } catch (err) { toast('Error: ' + err.message, 'error'); }
+});
+document.getElementById('updateProfileForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const u = await dbGet('users', activeUser.id);
+  const fileInput = document.getElementById('uploadPicInput');
+  if (fileInput.files && fileInput.files[0]) u.avatarUrl = await fileToBase64(fileInput.files[0]);
+  u.instaUrl = document.getElementById('uploadInstaInput').value.trim();
+  await dbPut('users', u);
+  activeUser = u;
+  toast('Profile updated!', 'success');
+  broadcastChange(); await renderAll();
+});
+
+/* ============================================================
+   CONTROLLER
+   ============================================================ */
+function renderControllerGirlSelect(users) {
+  const sel = document.getElementById('editGirlSelect');
+  const girls = users.filter(u => u.name.toLowerCase() !== 'ahtisham');
+  sel.innerHTML = '<option value="">-- Select Member --</option>' + girls.map(g => `<option value="${g.id}">${g.name} (ID: ${g.memberId ?? '—'})</option>`).join('');
+}
+document.getElementById('editGirlSelect').addEventListener('change', async (e) => {
+  const id = Number(e.target.value);
+  if (!id) return;
+  const user = await dbGet('users', id);
+  if (!user) return;
+  document.getElementById('editGirlMemberId').value = user.memberId ?? '';
+  document.getElementById('editGirlUsername').value = user.username || '';
+  document.getElementById('editGirlRating').value = user.rating ?? 0;
+  document.getElementById('editGirlRole').value = user.role || 'Permanent Member';
+  document.getElementById('editGirlMemberType').value = user.memberType || 'Temporary';
+  document.getElementById('editGirlStatus').value = user.status || 'Active';
+  document.getElementById('editGirlSalary').value = user.monthlySalary ?? 0;
+});
+document.getElementById('editMemberDataForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const targetId = Number(document.getElementById('editGirlSelect').value);
+  if (!targetId) { toast('Select a member first.', 'error'); return; }
+  const targetUser = await dbGet('users', targetId);
+  if (!targetUser) return;
+  const _midInput = document.getElementById('editGirlMemberId').value;
+  const newMemberId = (_midInput === '' || _midInput === null) ? targetUser.memberId : String(_midInput).trim();
+  const newUsername = document.getElementById('editGirlUsername').value.trim();
+  const newRating = Number(document.getElementById('editGirlRating').value);
+  const newRole = document.getElementById('editGirlRole').value;
+  const newMemberType = document.getElementById('editGirlMemberType').value;
+  const newStatus = document.getElementById('editGirlStatus').value;
+  const newSalary = Number(document.getElementById('editGirlSalary').value) || 0;
+
+  if (isAhtisham()) {
+    if (newRole === 'Super Admin Queen') {
+      const allUsers = await dbGetAll('users');
+      for (const u of allUsers) {
+        if (u.id !== targetId && u.role === 'Super Admin Queen') {
+          u.role = 'Permanent Member'; await dbPut('users', u);
+          await createNotification(u.id, 'Role Changed', `Your role was changed to "Permanent Member".`);
+        }
+      }
+    }
+    targetUser.memberId = newMemberId;
+    targetUser.username = newUsername;
+    targetUser.rating = newRating;
+    targetUser.role = newRole;
+    targetUser.memberType = newMemberType;
+    targetUser.status = newStatus;
+    targetUser.monthlySalary = newSalary;
+    await dbPut('users', targetUser);
+    await createNotification(targetId, 'Profile Updated', `Role: ${newRole}, Member ID: ${newMemberId}, Salary: ${fmtAED(newSalary)}`);
+    toast(`Updated ${targetUser.name}`, 'success');
+  } else if (isQueen()) {
+    await dbAdd('approvals', {
+      type: 'EDIT_MEMBER_DETAILS', requester: activeUser.name, targetUserId: targetId,
+      newData: { memberId: newMemberId, username: newUsername, rating: newRating, role: newRole, memberType: newMemberType, status: newStatus, monthlySalary: newSalary },
+      title: 'Queen Member Edit Request',
+      description: `${activeUser.name} requested: MemberID ${newMemberId}, @${newUsername}, Rating ${newRating}, Role ${newRole}, ${newMemberType}, ${newStatus}, Salary ${fmtAED(newSalary)}`,
+      nextApprover: 'Ahtisham', status: 'PENDING'
+    });
+    toast('Sent to Ahtisham!', 'success');
+  } else if (isAssistantQueen()) {
+    await dbAdd('approvals', {
+      type: 'EDIT_MEMBER_DETAILS', requester: activeUser.name, targetUserId: targetId,
+      newData: { memberId: newMemberId, username: newUsername, rating: newRating, role: newRole, memberType: newMemberType, status: newStatus, monthlySalary: newSalary },
+      title: 'Assistant Queen Member Edit Request',
+      description: `${activeUser.name} requested: MemberID ${newMemberId}, @${newUsername}, Rating ${newRating}, Role ${newRole}, ${newMemberType}, ${newStatus}, Salary ${fmtAED(newSalary)}`,
+      nextApprover: 'Jaat Nia', status: 'PENDING'
+    });
+    toast('Sent to Queen!', 'success');
+  }
+  broadcastChange(); await renderAll();
+});
+
+/* ELITE CONTROLLER */
+function renderEliteGirlSelect(users) {
+  const sel = document.getElementById('eliteGirlSelect');
+  if (!sel) return;
+  const girls = users.filter(u => u.name.toLowerCase() !== 'ahtisham');
+  sel.innerHTML = '<option value="">-- Select Member --</option>' + girls.map(g => `<option value="${g.id}">${g.name} (ID: ${g.memberId ?? '—'})</option>`).join('');
+}
+document.getElementById('eliteGirlSelect').addEventListener('change', async (e) => {
+  const id = Number(e.target.value);
+  if (!id) return;
+  const user = await dbGet('users', id);
+  if (!user) return;
+  document.getElementById('eliteGirlMemberId').value = user.memberId ?? '';
+  document.getElementById('eliteGirlRole').value = user.role || 'Permanent Member';
+  document.getElementById('eliteGirlMemberType').value = user.memberType || 'Temporary';
+  document.getElementById('eliteGirlStatus').value = user.status || 'Active';
+});
+document.getElementById('eliteEditForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!canEliteControllerAccess()) { toast('Access denied.', 'error'); return; }
+  const targetId = Number(document.getElementById('eliteGirlSelect').value);
+  if (!targetId) { toast('Select a member first.', 'error'); return; }
+  const targetUser = await dbGet('users', targetId);
+  if (!targetUser) return;
+  await dbAdd('approvals', {
+    type: 'ELITE_EDIT_ROLE_STATUS', requester: activeUser.name, targetUserId: targetId,
+    newData: {
+      memberId: String(document.getElementById('eliteGirlMemberId').value || '').trim(),
+      role: document.getElementById('eliteGirlRole').value,
+      memberType: document.getElementById('eliteGirlMemberType').value,
+      status: document.getElementById('eliteGirlStatus').value
+    },
+    title: 'Elite Member Role & Status Edit Request — Stage 1 (Assistant Queen)',
+    description: `${activeUser.name} requested changes for ${targetUser.name} (Member ID: ${targetUser.memberId ?? '—'} → ${String(document.getElementById('eliteGirlMemberId').value || '').trim() || (targetUser.memberId ?? '—')}). Stage 1: Assistant Queen → Stage 2: Queen.`,
+    nextApprover: 'Assistant Queens', status: 'PENDING'
+  });
+  toast('Sent to Assistant Queens.', 'success');
+  document.getElementById('eliteGirlSelect').value = '';
+  broadcastChange(); await renderAll();
+});
+
+/* ============================================================
+   AHTISHAM USER CREATION
+   ============================================================ */
+document.getElementById('adminAddUserForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const currentUsers = await dbGetAll('users');
+  let avatar = nidhiUserAvatar(currentUsers);
+  const fileInput = document.getElementById('adminFileAvatar');
+  if (fileInput.files && fileInput.files[0]) avatar = await fileToBase64(fileInput.files[0]);
+  if (!isAhtisham()) { toast('Only Ahtisham can create users.', 'error'); return; }
+  const memberType = fd.get('memberType');
+  const role = fd.get('role');
+  if (role === 'Super Admin Queen') {
+    for (const u of currentUsers) {
+      if (u.role === 'Super Admin Queen') { u.role = 'Permanent Member'; await dbPut('users', u); }
+    }
+  }
+  const salaryRaw = fd.get('salary');
+  const balanceRaw = fd.get('balance');
+  const idRaw = fd.get('memberId');
+  const salary = salaryRaw === '' || salaryRaw === null ? 0 : Number(salaryRaw);
+  const startingBalance = balanceRaw === '' || balanceRaw === null ? 0 : Number(balanceRaw);
+  const memberId = (idRaw === '' || idRaw === null || String(idRaw).trim() === '')
+    ? await nextMemberId()
+    : String(idRaw).trim();
+
+  const newUser = {
+    memberId,
+    name: fd.get('name').trim(), username: fd.get('username').trim(), password: fd.get('password').trim(),
+    role, memberType, status: 'Active',
+    rating: (memberType === 'Temporary Member' || memberType === 'Temporary') ? null : (Number(fd.get('rating')) || 0),
+    monthlySalary: salary, walletBalance: startingBalance,
+    avatarUrl: avatar, instaUrl: '', hasLoggedIn: false
+  };
+  const addResult = await addUserIfNotDuplicate(newUser);
+  if (!addResult.added) { toast(`User already exists: ${addResult.existing.name}. No duplicate was added.`, 'error'); return; }
+  e.target.reset();
+  toast(`${newUser.name} created! Member ID: ${memberId}`, 'success');
+  broadcastChange(); await renderAll();
+});
+
+/* ============================================================
+   APPROVALS
+   ============================================================ */
+function renderAhtishamApprovals(approvals) { renderApprovalInbox(approvals); }
+async function approveRequest(id, accept) {
+  const app = await dbGet('approvals', id);
+  if (!app || app.status !== 'PENDING') return;
+  const allowed = (app.nextApprover === 'Ahtisham' && isAhtisham()) ||
+    (app.nextApprover === 'Jaat Nia' && isQueen()) ||
+    (app.nextApprover === 'Assistant Queens' && isAssistantQueen()) ||
+    (app.nextApprover === 'Elite Member' && isElite());
+  if (!allowed) { toast('Not authorized.', 'error'); return; }
+
+  if (app.type === 'CURRENCY_CONVERSION') {
+    if (app.nextApprover === 'Assistant Queens') { await approveCurrencyRequestByAssistant(id, accept); return; }
+    if (app.nextApprover === 'Jaat Nia') { await approveCurrencyRequest(id, accept); return; }
+    return;
+  }
+
+  /* Official Rep Member ID Change chain */
+  if (app.type === 'OFFICIAL_REP_MEMBER_ID') {
+    if (!accept) {
+      app.status = 'REJECTED'; app.rejectedBy = activeUser.name;
+      await dbPut('approvals', app);
+      toast('Member ID change REJECTED.', 'info');
+      broadcastChange(); await renderAll(); return;
+    }
+    if (app.nextApprover === 'Elite Member' && isElite()) {
+      app.nextApprover = 'Assistant Queens';
+      app.title = 'Official Rep Member ID — Stage 2 (Assistant Queen)';
+      app.description += ` | Approved by ${activeUser.name} (Elite).`;
+      await dbPut('approvals', app);
+      toast('Approved by Elite. Sent to Assistant Queen.', 'success');
+      broadcastChange(); await renderAll(); return;
+    }
+    if (app.nextApprover === 'Assistant Queens' && isAssistantQueen()) {
+      app.nextApprover = 'Jaat Nia';
+      app.title = 'Official Rep Member ID — Stage 3 (Queen Final)';
+      app.description += ` | Approved by ${activeUser.name} (Assistant Queen).`;
+      await dbPut('approvals', app);
+      toast('Approved by Assistant Queen. Sent to Queen.', 'success');
+      broadcastChange(); await renderAll(); return;
+    }
+    if (app.nextApprover === 'Jaat Nia' && isQueen()) {
+      const user = await dbGet('users', app.targetUserId);
+      if (user) {
+        user.memberId = String(app.newMemberId);
+        await dbPut('users', user);
+        await createNotification(app.targetUserId, 'Member ID Updated', `Your Member ID was changed to ${app.newMemberId}.`);
+      }
+      app.status = 'APPROVED'; await dbPut('approvals', app);
+      toast(`Member ID updated to ${app.newMemberId}`, 'success');
+      broadcastChange(); await renderAll(); return;
+    }
+  }
+
+  if (!accept) {
+    app.status = 'REJECTED'; await dbPut('approvals', app);
+    toast('Rejected', 'info');
+    broadcastChange(); await renderAll(); return;
+  }
+
+  if (app.type === 'MEMBER_ADD_OFFICIAL_REP') {
+    if (app.nextApprover === 'Elite Member' && isElite()) {
+      app.nextApprover = 'Assistant Queens'; app.title = 'Official Rep Member Addition — Stage 2';
+      await dbPut('approvals', app);
+      toast('Approved by Elite. Sent to Assistant Queen.', 'success');
+      broadcastChange(); await renderAll(); return;
+    }
+    if (app.nextApprover === 'Assistant Queens' && isAssistantQueen()) {
+      app.nextApprover = 'Jaat Nia'; app.title = 'Official Rep Member Addition — Stage 3';
+      await dbPut('approvals', app);
+      toast('Approved by Assistant Queen. Sent to Queen.', 'success');
+      broadcastChange(); await renderAll(); return;
+    }
+    if (app.nextApprover === 'Jaat Nia' && isQueen()) {
+      app.status = 'APPROVED'; await dbPut('approvals', app);
+      if (!app.userData.hasLoggedIn) app.userData.hasLoggedIn = false;
+      if (!app.userData.monthlySalary) app.userData.monthlySalary = Number(app.userData.walletBalance) || 0;
+      if (!app.userData.memberId || String(app.userData.memberId).trim() === '') app.userData.memberId = await nextMemberId();
+      const addResult = await addUserIfNotDuplicate(app.userData);
+      if (!addResult.added) { toast(`Already exists: ${addResult.existing.name}. Existing user record preserved.`, 'error'); broadcastChange(); await renderAll(); return; }
+      toast(`Added: ${app.userData.name} (Member ID: ${app.userData.memberId})`, 'success');
+      broadcastChange(); await renderAll(); return;
+    }
+  }
+
+  if (app.type === 'MEMBER_ADD_NIDHI_TO_JAAT') {
+    if (app.nextApprover === 'Assistant Queens' && isAssistantQueen()) {
+      app.nextApprover = 'Jaat Nia';
+      app.title = 'Member Addition — Queen Approval (Stage 2)';
+      app.description += ` | Approved by ${activeUser.name} (Assistant Queen).`;
+      await dbPut('approvals', app);
+      toast('Approved by Assistant Queen. Sent to Queen.', 'success');
+      broadcastChange(); await renderAll(); return;
+    }
+    if (app.nextApprover === 'Jaat Nia' && isQueen()) {
+      app.type = 'MEMBER_ADD_FINAL_AHTISHAM'; app.nextApprover = 'Ahtisham';
+      app.title = 'Recruiter Addition — Final Ahtisham Approval';
+      await dbPut('approvals', app);
+      toast('Sent to Ahtisham.', 'success');
+      broadcastChange(); await renderAll(); return;
+    }
+    return;
+  }
+  if (app.type === 'MEMBER_ADD_JAAT' || app.type === 'MEMBER_ADD_FINAL_AHTISHAM') {
+    app.status = 'APPROVED'; await dbPut('approvals', app);
+    if (!app.userData.hasLoggedIn) app.userData.hasLoggedIn = false;
+    if (!app.userData.monthlySalary) app.userData.monthlySalary = Number(app.userData.walletBalance) || 0;
+    if (!app.userData.memberId || String(app.userData.memberId).trim() === '') app.userData.memberId = await nextMemberId();
+    const addResult = await addUserIfNotDuplicate(app.userData);
+    if (!addResult.added) { toast(`Already exists: ${addResult.existing.name}. Existing user record preserved.`, 'error'); broadcastChange(); await renderAll(); return; }
+    toast(`Added: ${app.userData.name}`, 'success');
+    broadcastChange(); await renderAll(); return;
+  }
+  if (app.type === 'EDIT_MEMBER_DETAILS') {
+    const user = await dbGet('users', app.targetUserId);
+    if (user) {
+      if (app.newData.role === 'Super Admin Queen') {
+        const allUsers = await dbGetAll('users');
+        for (const u of allUsers) {
+          if (u.id !== app.targetUserId && u.role === 'Super Admin Queen') {
+            u.role = 'Permanent Member'; await dbPut('users', u);
+          }
+        }
+      }
+      if (app.newData.memberId !== undefined && app.newData.memberId !== null && app.newData.memberId !== '') user.memberId = String(app.newData.memberId);
+      user.username = app.newData.username;
+      user.rating = app.newData.rating;
+      if (app.newData.role) user.role = app.newData.role;
+      if (app.newData.memberType) user.memberType = app.newData.memberType;
+      user.status = app.newData.status;
+      if (app.newData.monthlySalary !== undefined) user.monthlySalary = Number(app.newData.monthlySalary);
+      await dbPut('users', user);
+      await createNotification(app.targetUserId, 'Profile Updated', `Your details were updated.`);
+    }
+    app.status = 'APPROVED'; await dbPut('approvals', app);
+    toast(`Approved`, 'success');
+    broadcastChange(); await renderAll(); return;
+  }
+  if (app.type === 'ELITE_EDIT_ROLE_STATUS') {
+    if (app.nextApprover === 'Assistant Queens' && isAssistantQueen()) {
+      app.nextApprover = 'Jaat Nia';
+      app.title = 'Elite Member Role & Status Edit — Stage 2 (Queen)';
+      app.description += ` | Approved by ${activeUser.name} (Assistant Queen).`;
+      await dbPut('approvals', app);
+      toast('Approved by Assistant Queen. Sent to Queen.', 'success');
+      broadcastChange(); await renderAll(); return;
+    }
+    if (app.nextApprover === 'Jaat Nia' && isQueen()) {
+      const user = await dbGet('users', app.targetUserId);
+      if (user) {
+        if (app.newData.memberId) user.memberId = String(app.newData.memberId);
+        if (app.newData.role) user.role = app.newData.role;
+        if (app.newData.memberType) user.memberType = app.newData.memberType;
+        if (app.newData.status) user.status = app.newData.status;
+        await dbPut('users', user);
+      }
+      app.status = 'APPROVED'; await dbPut('approvals', app);
+      toast('Approved', 'success');
+      broadcastChange(); await renderAll(); return;
+    }
+    return;
+  }
+  if (app.type === 'BALANCE_SHARE') {
+    const user = await dbGet('users', app.targetUserId);
+    if (user) {
+      user.walletBalance = (Number(user.walletBalance) || 0) + Number(app.amount);
+      await dbPut('users', user);
+      await createNotification(app.targetUserId, '💰 Payment', `${fmtAED(app.amount)} added.`);
+    }
+    app.status = 'APPROVED'; await dbPut('approvals', app);
+    toast('Approved', 'success');
+    broadcastChange(); await renderAll(); return;
+  }
+  if (app.type === 'ASSISTANT_SALARY_EDIT') {
+    if ((isQueen() && app.nextApprover === 'Jaat Nia') || (isAhtisham() && app.nextApprover === 'Ahtisham')) {
+      const user = await dbGet('users', app.targetUserId);
+      if (user) {
+        user.monthlySalary = Number(app.newSalary) || 0;
+        if (app.newMemberId) user.memberId = String(app.newMemberId);
+        await dbPut('users', user);
+        await createNotification(app.targetUserId, 'Salary Updated', `${fmtAED(app.newSalary)}`);
+      }
+      app.status = 'APPROVED'; await dbPut('approvals', app);
+      toast('Approved', 'success');
+      broadcastChange(); await renderAll(); return;
+    }
+  }
+  if (app.type === 'ASSISTANT_BALANCE_SHARE') {
+    if ((isQueen() && app.nextApprover === 'Jaat Nia') || (isAhtisham() && app.nextApprover === 'Ahtisham')) {
+      const user = await dbGet('users', app.targetUserId);
+      if (user) {
+        user.walletBalance = (Number(user.walletBalance) || 0) + Number(app.amount);
+        await dbPut('users', user);
+        await createNotification(app.targetUserId, '💰 Payment', `${fmtAED(app.amount)} added.`);
+      }
+      app.status = 'APPROVED'; await dbPut('approvals', app);
+      toast('Approved', 'success');
+      broadcastChange(); await renderAll(); return;
+    }
+  }
+  if (app.type === 'ASSISTANT_BALANCE_DEDUCT') {
+    if ((isQueen() && app.nextApprover === 'Jaat Nia') || (isAhtisham() && app.nextApprover === 'Ahtisham')) {
+      const user = await dbGet('users', app.targetUserId);
+      if (user) {
+        const cur = Number(user.walletBalance) || 0;
+        if (Number(app.amount) > cur) {
+          toast('Amount exceeds balance.', 'error');
+          app.status = 'REJECTED'; await dbPut('approvals', app);
+          broadcastChange(); await renderAll(); return;
+        }
+        user.walletBalance = cur - Number(app.amount);
+        await dbPut('users', user);
+        await createNotification(app.targetUserId, '💰 Deducted', `${fmtAED(app.amount)} deducted.`);
+      }
+      app.status = 'APPROVED'; await dbPut('approvals', app);
+      toast('Approved', 'success');
+      broadcastChange(); await renderAll(); return;
+    }
+  }
+}
+
+async function forwardRequest(id) {
+  const app = await dbGet('approvals', id);
+  if (!app || app.status !== 'PENDING') return;
+  if (!isQueen() || app.nextApprover !== 'Jaat Nia') { toast('Only Jaat Nia can forward.', 'error'); return; }
+  app.nextApprover = 'Ahtisham'; app.forwardedBy = activeUser.name;
+  app.title += ' — Forwarded by Jaat Nia';
+  app.description += ` | Forwarded by Jaat Nia.`;
+  await dbPut('approvals', app);
+  toast('Forwarded to Ahtisham.', 'success');
+  broadcastChange(); await renderAll();
+}
+
+function renderApprovalInbox(approvals) {
+  const host = document.getElementById('ahtishamApprovalList');
+  if (!host) return;
+  const pending = approvals.filter(a => a.status === 'PENDING' && a.nextApprover === 'Ahtisham');
+  host.innerHTML = pending.length ? pending.map(a => `<div class="bg-base-900 p-3 rounded-xl border border-base-800 flex items-center justify-between gap-2 text-xs"><div><p class="font-bold text-base-100">${a.title || 'Request'}</p><p class="text-[11px] text-base-400">${a.description}</p><span class="text-[10px] text-neon-gold">By: ${a.requester}</span></div><div class="flex gap-2"><button onclick="approveRequest(${a.id}, true)" class="bg-neon-green/20 text-neon-green border border-neon-green/40 px-2.5 py-1 rounded font-bold">Accept</button><button onclick="approveRequest(${a.id}, false)" class="bg-neon-pink/20 text-neon-pink border border-neon-pink/40 px-2.5 py-1 rounded font-bold">Reject</button></div></div>`).join('') : `<p class="text-xs text-base-500 text-center p-4">No pending approvals.</p>`;
+}
+function renderJaatNiaApprovals(approvals) {
+  const host = document.getElementById('jaatNiaApprovalList');
+  if (!host) return;
+  const pending = approvals.filter(a => a.status === 'PENDING' && a.nextApprover === 'Jaat Nia');
+  host.innerHTML = pending.length ? pending.map(a => `<div class="bg-base-900 p-3 rounded-xl border border-base-800 flex items-center justify-between gap-2 text-xs flex-wrap"><div class="flex-1 min-w-0"><p class="font-bold text-base-100">${a.title || 'Request'}</p><p class="text-[11px] text-base-400">${a.description}</p><span class="text-[10px] text-neon-gold">By: ${a.requester}</span></div><div class="flex gap-2 flex-wrap"><button onclick="approveRequest(${a.id}, true)" class="bg-neon-green/20 text-neon-green border border-neon-green/40 px-2.5 py-1 rounded font-bold">Accept</button><button onclick="forwardRequest(${a.id})" class="bg-neon-cyan/20 text-neon-cyan border border-neon-cyan/40 px-2.5 py-1 rounded font-bold">Forward →</button><button onclick="approveRequest(${a.id}, false)" class="bg-neon-pink/20 text-neon-pink border border-neon-pink/40 px-2.5 py-1 rounded font-bold">Reject</button></div></div>`).join('') : `<p class="text-xs text-base-500 text-center p-4">No pending approvals.</p>`;
+}
+function renderAssistantQueenApprovals(approvals) {
+  const host = document.getElementById('assistantQueenApprovalList');
+  if (!host) return;
+  const pending = approvals.filter(a => a.status === 'PENDING' && a.nextApprover === 'Assistant Queens' && a.type !== 'CURRENCY_CONVERSION');
+  host.innerHTML = pending.length ? pending.map(a => `<div class="bg-base-900 p-3 rounded-xl border border-base-800 flex items-center justify-between gap-2 text-xs flex-wrap"><div class="flex-1 min-w-0"><p class="font-bold text-base-100">${a.title || 'Request'}</p><p class="text-[11px] text-base-400">${a.description}</p><span class="text-[10px] text-neon-gold">By: ${a.requester}</span></div><div class="flex gap-2 flex-wrap"><button onclick="approveRequest(${a.id}, true)" class="bg-neon-green/20 text-neon-green border border-neon-green/40 px-2.5 py-1 rounded font-bold">Accept</button><button onclick="approveRequest(${a.id}, false)" class="bg-neon-pink/20 text-neon-pink border border-neon-pink/40 px-2.5 py-1 rounded font-bold">Reject</button></div></div>`).join('') : `<p class="text-xs text-base-500 text-center p-4">No pending approvals.</p>`;
+}
+
+/* ============================================================
+   SALARY / TRANSFERS
+   ============================================================ */
+function renderSalaryTargetSelect(users) {
+  const sel = document.getElementById('salaryTargetUser');
+  if (sel) sel.innerHTML = users.map(u => `<option value="${u.id}">${u.name} (ID: ${u.memberId ?? '—'})</option>`).join('');
+  const ded = document.getElementById('deductTargetUser');
+  if (ded) ded.innerHTML = users.map(u => `<option value="${u.id}">${u.name} (ID: ${u.memberId ?? '—'})</option>`).join('');
+}
+document.getElementById('salaryRequestForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const targetId = Number(fd.get('targetUserId'));
+  const amount = Number(fd.get('amount'));
+  const reason = fd.get('reason').trim();
+  const targetUser = await dbGet('users', targetId);
+  if (!targetUser) return;
+  if (isAhtisham()) {
+    targetUser.walletBalance = (Number(targetUser.walletBalance) || 0) + amount;
+    await dbPut('users', targetUser);
+    await createNotification(targetId, '💰 Payment', `${fmtAED(amount)} added.`);
+    toast(`Transferred ${fmtAED(amount)}`, 'success');
+  } else if (isAssistantQueen()) {
+    await dbAdd('approvals', {
+      type: 'ASSISTANT_BALANCE_SHARE', requester: activeUser.name, targetUserId: targetId, amount,
+      description: `${fmtAED(amount)} to ${targetUser.name} (${reason || 'Salary'})`,
+      nextApprover: 'Jaat Nia', status: 'PENDING', title: 'Assistant Queen Payment Request'
+    });
+    toast('Sent to Jaat Nia.', 'success');
+  } else { toast('Access denied.', 'error'); return; }
+  e.target.reset();
+  broadcastChange(); await renderAll();
+});
+document.getElementById('deductBalanceForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const targetId = Number(fd.get('targetUserId'));
+  const amount = Number(fd.get('amount'));
+  const reason = (fd.get('reason') || '').trim();
+  if (!targetId || !amount || amount <= 0) { toast('Enter valid amount.', 'error'); return; }
+  const targetUser = await dbGet('users', targetId);
+  if (!targetUser) return;
+  if (isInfiniteUser(targetUser)) { toast('Cannot deduct from this account.', 'error'); return; }
+  const currentBal = Number(targetUser.walletBalance) || 0;
+  if (amount > currentBal) { toast(`Exceeds balance (${fmtAED(currentBal)})`, 'error'); return; }
+  if (isAhtisham()) {
+    targetUser.walletBalance = currentBal - amount;
+    await dbPut('users', targetUser);
+    await createNotification(targetId, '💰 Deducted', `${fmtAED(amount)} deducted.`);
+    toast('Deducted', 'success');
+  } else if (isAssistantQueen()) {
+    await dbAdd('approvals', {
+      type: 'ASSISTANT_BALANCE_DEDUCT', requester: activeUser.name, targetUserId: targetId, amount, reason,
+      title: 'Assistant Queen Balance Deduction',
+      description: `Deduct ${fmtAED(amount)} from ${targetUser.name} (Current: ${fmtAED(currentBal)})`,
+      nextApprover: 'Jaat Nia', status: 'PENDING'
+    });
+    toast('Sent to Jaat Nia.', 'success');
+  } else { toast('Access denied.', 'error'); return; }
+  e.target.reset();
+  broadcastChange(); await renderAll();
+});
+
+/* ============================================================
+   ROSTER
+   ============================================================ */
+function getRolePriority(role) {
+  const p = {
+    'Super Admin Ahtisham': 0, 'Super Admin Queen': 1, 'Assistant Queen': 2,
+    'Elite & Recruiter': 3, 'Elite Member': 4, 'Official Representative of Temporary Girls': 5,
+    'Permanent Member': 6, 'Temporary Member': 7,
+  };
+  return p[role] ?? 99;
+}
+function sortMembersByHierarchyAndSalary(members) {
+  return members.sort((a, b) => {
+    const pA = getRolePriority(a.role), pB = getRolePriority(b.role);
+    if (pA !== pB) return pA - pB;
+    return (Number(b.monthlySalary) || 0) - (Number(a.monthlySalary) || 0);
+  });
+}
+function buildINRCell(u) {
+  if (isInfiniteUser(u)) return `<span class="text-base-500">—</span>`;
+  if (!currencyRates.aedToInr) return `<span class="text-[10px] text-base-500 italic">Rate not set</span>`;
+  const inr = (Number(u.monthlySalary) || 0) * currencyRates.aedToInr;
+  return `<div class="leading-tight"><p class="font-bold text-neon-gold text-xs">${fmtINR(inr)}</p><p class="text-[9px] text-neon-green mt-0.5">${toIndianWords(inr)} rupees</p></div>`;
+}
+function buildUSDCell(u) {
+  if (isInfiniteUser(u)) return `<span class="text-base-500">—</span>`;
+  if (!currencyRates.aedToUsd) return `<span class="text-[10px] text-base-500 italic">Rate not set</span>`;
+  const usd = (Number(u.monthlySalary) || 0) * currencyRates.aedToUsd;
+  return `<div class="leading-tight"><p class="font-bold text-neon-cyan text-xs">${fmtUSD(usd)}</p><p class="text-[9px] text-neon-green mt-0.5">${toEnglishWords(usd)} dollars</p></div>`;
+}
+function renderMemberTable(users) {
+  const body = document.getElementById('memberTableBody');
+  const sortedUsers = sortMembersByHierarchyAndSalary([...users]);
+  document.getElementById('userCountLabel').textContent = `${sortedUsers.length} Visible Members`;
+  body.innerHTML = sortedUsers.map(u => {
+    const isInfinite = isInfiniteUser(u);
+    const canEditLogin = (canChangeCredentials() && u.name.toLowerCase() !== 'ahtisham') || isAhtisham();
+    const canRemove = isAhtisham();
+    return `<tr class="hover:bg-base-900/50 transition">
+      <td class="py-3 px-2"><span class="text-neon-cyan font-bold">${escapeHtml(u.memberId ?? '—')}</span></td>
+      <td class="py-3 px-2"><div class="flex items-center gap-2"><img src="${avatarSrc(u.avatarUrl, u.name)}" class="w-8 h-8 rounded-full object-cover border border-base-700" /><div><p class="font-bold text-base-100">${escapeHtml(u.name)}</p><p class="text-[10px] text-base-400">@${escapeHtml(u.username)}</p></div></div></td>
+      <td class="py-3 px-2"><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-base-800 text-neon-gold border border-neon-gold/30">${escapeHtml(u.role)}</span><p class="text-[10px] text-base-400 mt-0.5">${escapeHtml(u.memberType)}</p><p class="text-[10px] text-base-500 mt-1">Status: ${escapeHtml(u.status || 'Active')}</p></td>
+      <td class="py-3 px-2">${(u.memberType === 'Temporary Member' || u.memberType === 'Temporary') ? '<span class="text-base-500">N/A</span>' : `<span class="font-bold text-neon-gold">${u.rating ?? 'N/A'}</span>`}</td>
+      <td class="py-3 px-2">${isInfinite ? `<span class="font-bold text-neon-purple">∞ Infinite</span>` : `<span class="font-bold text-neon-purple">${fmtAED(u.monthlySalary, u)}</span>`}</td>
+      <td class="py-3 px-2">${isInfinite ? `<span class="font-bold text-neon-green">∞ Infinite</span>` : `<span class="font-bold text-neon-green">${fmtAED(u.walletBalance, u)}</span>`}</td>
+      <td class="py-3 px-2 converted-col hidden">${buildINRCell(u)}</td>
+      <td class="py-3 px-2 converted-col hidden">${buildUSDCell(u)}</td>
+      <td class="py-3 px-2 space-y-1">${u.instaUrl ? `<a href="${u.instaUrl}" target="_blank" class="text-[10px] text-neon-cyan hover:underline block">Instagram</a>` : '<span class="text-[10px] text-base-500 block">No Insta</span>'}</td>
+      <td class="py-3 px-2 text-right space-y-1">${canEditLogin ? `<button onclick="openLoginAs(${u.id})" class="text-[10px] px-2 py-1 bg-neon-cyan/15 text-neon-cyan rounded font-bold">Login</button>` : ''}${canRemove && u.name.toLowerCase()!=='ahtisham' ? `<button onclick="deleteUser(${u.id})" class="text-[10px] px-2 py-1 bg-neon-pink/15 text-neon-pink rounded font-bold">Remove</button>` : ''}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function deleteUser(id) {
+  const u = await dbGet('users', id);
+  if (!u) return;
+  if (!confirm(`Remove ${u.name}?`)) return;
+  await dbDelete('users', id);
+  toast(`${u.name} removed`, 'info');
+  broadcastChange(); await renderAll();
+}
+
+document.getElementById('recruitMemberType').addEventListener('change', e => {
+  const r = document.getElementById('recruitRating');
+  r.disabled = e.target.value === 'Temporary' || e.target.value === 'Temporary Member';
+  if (r.disabled) r.value = ''; else if (r.value === '') r.value = '3.5';
+});
+document.getElementById('recruitmentForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!(isRecruiter() || isQueen())) { toast('Access denied.', 'error'); return; }
+  const fd = new FormData(e.target);
+  const users = await dbGetAll('users');
+  const memberType = fd.get('memberType');
+  let avatar = nidhiUserAvatar(users);
+  const fileInput = document.getElementById('recruitFileAvatar');
+  if (fileInput.files && fileInput.files[0]) avatar = await fileToBase64(fileInput.files[0]);
+  const salaryRaw = fd.get('salary');
+  const balanceRaw = fd.get('balance');
+  const idRaw = fd.get('memberId');
+  const salary = salaryRaw === '' || salaryRaw === null ? 0 : Number(salaryRaw);
+  const startingBalance = balanceRaw === '' || balanceRaw === null ? 0 : Number(balanceRaw);
+  const memberId = (idRaw === '' || idRaw === null || String(idRaw).trim() === '')
+    ? await nextMemberId()
+    : String(idRaw).trim();
+  const userData = {
+    memberId,
+    name: fd.get('name').trim(), username: fd.get('username').trim(), password: fd.get('password'),
+    role: fd.get('role'), memberType, status: 'Active',
+    rating: (memberType === 'Temporary Member' || memberType === 'Temporary') ? null : (Number(fd.get('rating')) || 3.5),
+    monthlySalary: salary, walletBalance: startingBalance,
+    avatarUrl: avatar, instaUrl: '', hasLoggedIn: false
+  };
+  if (isRecruiter()) {
+    await dbAdd('approvals', {
+      type: 'MEMBER_ADD_NIDHI_TO_JAAT', requester: activeUser.name, nextApprover: 'Assistant Queens',
+      userData, title: 'Member Addition — Assistant Queen Approval (Stage 1)',
+      description: `${activeUser.name} requested to add ${userData.name}. Stage 1: Assistant Queen → Stage 2: Queen → Stage 3: Ahtisham.`,
+      status: 'PENDING'
+    });
+    toast('Sent to Assistant Queens.', 'success');
+  } else if (isQueen()) {
+    await dbAdd('approvals', {
+      type: 'MEMBER_ADD_JAAT', requester: activeUser.name, nextApprover: 'Ahtisham',
+      userData, title: 'Queen Member Addition — Ahtisham Approval',
+      description: `${activeUser.name} requested to add ${userData.name}.`,
+      status: 'PENDING'
+    });
+    toast('Sent to Ahtisham.', 'success');
+  }
+  e.target.reset();
+  document.getElementById('recruitMemberType').value = 'Temporary';
+  broadcastChange(); await renderAll();
+});
+function renderRecruitmentApprovals(approvals) {
+  const host = document.getElementById('recruitmentApprovalList'); if (!host) return;
+  if (!isQueen()) { host.innerHTML = ''; return; }
+  const pending = approvals.filter(a => a.status === 'PENDING' && a.nextApprover === 'Jaat Nia');
+  host.innerHTML = pending.length ? `<div class="text-[10px] text-neon-gold font-bold mb-2">Pending</div>` + pending.map(a => `<div class="bg-base-900 p-3 rounded-xl border border-base-800 flex items-center justify-between gap-2 text-xs flex-wrap"><div class="flex-1 min-w-0"><p class="font-bold">${a.title}</p><p class="text-[11px] text-base-400">${a.description}</p></div><div class="flex gap-2 flex-wrap"><button onclick="approveRequest(${a.id},true)" class="bg-neon-green/20 text-neon-green border border-neon-green/40 px-2.5 py-1 rounded font-bold">Accept</button><button onclick="forwardRequest(${a.id})" class="bg-neon-cyan/20 text-neon-cyan border border-neon-cyan/40 px-2.5 py-1 rounded font-bold">Forward →</button><button onclick="approveRequest(${a.id},false)" class="bg-neon-pink/20 text-neon-pink border border-neon-pink/40 px-2.5 py-1 rounded font-bold">Reject</button></div></div>`).join('') : `<p class="text-[10px] text-base-500">No pending.</p>`;
+}
+
+/* ============================================================
+   COMPLAINTS
+   ============================================================ */
+document.getElementById('complaintForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const msg = fd.get('message').trim();
+  if (!msg) return;
+  await dbAdd('complaints', { fromId: activeUser.id, fromName: activeUser.name, message: msg, createdAt: new Date().toISOString(), replies: [] });
+  e.target.reset();
+  toast('Sent!', 'success');
+  broadcastChange(); await renderAll();
+});
+function renderComplaints(complaints) {
+  const host = document.getElementById('complaintInbox'); if (!host) return;
+  if (isManagement()) {
+    host.classList.remove('hidden');
+    if (!complaints.length) { host.innerHTML = `<p class="text-[10px] text-base-500">No requests yet.</p>`; return; }
+    host.innerHTML = `<div class="text-[10px] text-neon-gold font-bold mb-2">Management Inbox</div>` +
+      complaints.slice().reverse().map(c => {
+        const replies = c.replies || [];
+        return `<div class="bg-base-900 p-3 rounded-xl border border-base-800 space-y-2">
+            <div class="flex items-center justify-between"><p class="text-[11px] text-neon-cyan font-bold">${escapeHtml(c.fromName)}</p><span class="text-[9px] text-base-500">${new Date(c.createdAt).toLocaleString()}</span></div>
+            <p class="text-xs text-base-200 msg-bubble">${escapeHtml(c.message)}</p>
+            ${replies.length ? `<div class="mt-2 pt-2 border-t border-base-800 space-y-2">${replies.map(r => `<div class="bg-base-850 p-2 rounded-lg border border-base-800"><p class="text-[10px] font-bold ${r.from === 'management' ? 'text-neon-gold' : 'text-neon-cyan'}">${r.from === 'management' ? '🛡 Management' : '👤 ' + escapeHtml(r.author || 'Member')} • ${new Date(r.at).toLocaleString()}</p><p class="text-xs text-base-200 mt-1 msg-bubble">${escapeHtml(r.text)}</p></div>`).join('')}</div>` : ''}
+            <div class="flex flex-col md:flex-row gap-2 pt-2"><textarea id="reply-${c.id}" rows="1" placeholder="Reply..." class="field-input flex-1 rounded-lg px-2 py-1.5 text-xs resize-none msg-bubble"></textarea><button onclick="sendReply(${c.id})" class="bg-neon-cyan text-base-950 font-bold rounded-lg px-3 py-1.5 text-[10px] uppercase tracking-wider h-fit">Reply</button></div>
+          </div>`;
+      }).join('');
+  } else {
+    const mine = complaints.filter(c => c.fromId === activeUser.id);
+    host.classList.remove('hidden');
+    if (!mine.length) { host.innerHTML = `<p class="text-[10px] text-base-500">No requests yet.</p>`; return; }
+    host.innerHTML = `<div class="text-[10px] text-neon-gold font-bold mb-2">Your Requests</div>` +
+      mine.slice().reverse().map(c => {
+        const replies = c.replies || [];
+        return `<div class="bg-base-900 p-3 rounded-xl border border-base-800 space-y-2">
+            <p class="text-[9px] text-base-500">${new Date(c.createdAt).toLocaleString()}</p>
+            <p class="text-xs text-base-200 msg-bubble">${escapeHtml(c.message)}</p>
+            ${replies.length ? `<div class="mt-2 pt-2 border-t border-base-800 space-y-2">${replies.map(r => `<div class="bg-base-850 p-2 rounded-lg border border-base-800"><p class="text-[10px] font-bold ${r.from === 'management' ? 'text-neon-gold' : 'text-neon-cyan'}">${r.from === 'management' ? '🛡 Management' : '👤 You'} • ${new Date(r.at).toLocaleString()}</p><p class="text-xs text-base-200 mt-1 msg-bubble">${escapeHtml(r.text)}</p></div>`).join('')}</div>` : ''}
+          </div>`;
+      }).join('');
+  }
+}
+async function sendReply(complaintId) {
+  if (!isManagement()) { toast('Access denied.', 'error'); return; }
+  const ta = document.getElementById(`reply-${complaintId}`);
+  if (!ta) return;
+  const text = ta.value.trim();
+  if (!text) return;
+  const c = await dbGet('complaints', complaintId);
+  if (!c) return;
+  if (!c.replies) c.replies = [];
+  c.replies.push({ from: 'management', author: activeUser.name, text, at: new Date().toISOString() });
+  await dbPut('complaints', c);
+  toast('Reply sent.', 'success');
+  broadcastChange(); await renderAll();
+}
+
+/* ============================================================
+   MGMT MESSAGES
+   ============================================================ */
+function renderMgmtRecipientSelect(users) {
+  const sel = document.getElementById('mgmtRecipient'); if (!sel) return;
+  const mgmtNames = ['ahtisham', 'jaat nia', 'prachi', 'preeti', 'nidhi malik', 'vidhi'];
+  const mgmtUsers = users.filter(u => mgmtNames.includes(u.name.toLowerCase()) && u.id !== activeUser.id);
+  sel.innerHTML = '<option value="">-- Select --</option>' + mgmtUsers.map(u => `<option value="${u.id}">${escapeHtml(u.name)}</option>`).join('');
+}
+document.getElementById('mgmtMessageForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!isManagement()) { toast('Access denied.', 'error'); return; }
+  const recipientId = Number(document.getElementById('mgmtRecipient').value);
+  const text = document.getElementById('mgmtMessageText').value.trim();
+  if (!recipientId || !text) { toast('Fill all fields.', 'error'); return; }
+  await dbAdd('mgmtMessages', { senderId: activeUser.id, senderName: activeUser.name, recipientId, text, at: new Date().toISOString(), edited: false, replies: [] });
+  document.getElementById('mgmtMessageText').value = '';
+  toast('Sent.', 'success');
+  broadcastChange(); await renderAll();
+});
+function renderMgmtMessages(messages) {
+  const host = document.getElementById('mgmtMessagesInbox'); if (!host) return;
+  const mine = messages.filter(m => m.senderId === activeUser.id || m.recipientId === activeUser.id);
+  if (!mine.length) { host.innerHTML = `<p class="text-[10px] text-base-500 text-center py-4">No messages.</p>`; return; }
+  host.innerHTML = mine.slice().reverse().map(m => {
+    const isSent = m.senderId === activeUser.id;
+    const replies = (m.replies || []).filter(r => r.fromId === activeUser.id || r.toId === activeUser.id);
+    return `<div class="bg-base-900 p-3 rounded-xl border ${isSent ? 'border-neon-purple/30' : 'border-base-800'} space-y-2">
+        <div class="flex items-center justify-between gap-2 flex-wrap"><p class="text-[10px] font-bold ${isSent ? 'text-neon-purple' : 'text-neon-cyan'}">${isSent ? '📤 You → (recipient)' : '📥 From ' + escapeHtml(m.senderName)}</p><span class="text-[9px] text-base-500">${new Date(m.at).toLocaleString()}${m.edited ? ' · (edited)' : ''}</span></div>
+        <p class="text-xs text-base-200 msg-bubble">${escapeHtml(m.text)}</p>
+        ${isSent ? `<div class="flex gap-2 pt-1"><button onclick="editMgmtMessage(${m.id})" class="text-[10px] px-2 py-1 bg-neon-cyan/15 text-neon-cyan rounded font-bold">✏ Edit</button><button onclick="deleteMgmtMessage(${m.id})" class="text-[10px] px-2 py-1 bg-neon-pink/15 text-neon-pink rounded font-bold">🗑 Delete</button></div>` : `<div class="flex flex-col md:flex-row gap-2 pt-1"><textarea id="mgmt-reply-${m.id}" rows="1" placeholder="Reply..." class="field-input flex-1 rounded-lg px-2 py-1.5 text-xs resize-none msg-bubble"></textarea><button onclick="sendMgmtReply(${m.id})" class="bg-neon-gold text-base-950 font-bold rounded-lg px-3 py-1.5 text-[10px] uppercase tracking-wider h-fit">Reply</button></div>`}
+        ${replies.length ? `<div class="mt-2 pt-2 border-t border-base-800 space-y-2"><p class="text-[9px] font-bold text-neon-cyan">Replies:</p>${replies.map(r => `<div class="bg-base-850 p-2 rounded-lg border border-base-800"><p class="text-[9px] text-base-500">${escapeHtml(r.fromName)} • ${new Date(r.at).toLocaleString()}</p><p class="text-xs text-base-200 mt-1 msg-bubble">${escapeHtml(r.text)}</p></div>`).join('')}</div>` : ''}
+      </div>`;
+  }).join('');
+}
+async function editMgmtMessage(id) {
+  const m = await dbGet('mgmtMessages', id); if (!m) return;
+  if (m.senderId !== activeUser.id) { toast('You can only edit your own.', 'error'); return; }
+  const newText = prompt('Edit:', m.text); if (newText === null) return;
+  const trimmed = newText.trim(); if (!trimmed) { toast('Empty!', 'error'); return; }
+  m.text = trimmed; m.edited = true; m.editedAt = new Date().toISOString();
+  await dbPut('mgmtMessages', m);
+  toast('Updated.', 'success');
+  broadcastChange(); await renderAll();
+}
+async function deleteMgmtMessage(id) {
+  const m = await dbGet('mgmtMessages', id); if (!m) return;
+  if (m.senderId !== activeUser.id) { toast('Only your own messages.', 'error'); return; }
+  if (!confirm('Delete?')) return;
+  await dbDelete('mgmtMessages', id);
+  toast('Deleted.', 'info');
+  broadcastChange(); await renderAll();
+}
+async function sendMgmtReply(msgId) {
+  const ta = document.getElementById(`mgmt-reply-${msgId}`); if (!ta) return;
+  const text = ta.value.trim(); if (!text) return;
+  const original = await dbGet('mgmtMessages', msgId); if (!original) return;
+  if (original.senderId === activeUser.id) { toast('Cannot reply to own message.', 'error'); return; }
+  if (original.recipientId !== activeUser.id) { toast('Not for you.', 'error'); return; }
+  const replies = original.replies || [];
+  replies.push({ fromId: activeUser.id, fromName: activeUser.name, toId: original.senderId, text, at: new Date().toISOString() });
+  original.replies = replies;
+  await dbPut('mgmtMessages', original);
+  ta.value = '';
+  toast('Reply sent.', 'success');
+  broadcastChange(); await renderAll();
+}
+
+/* ============================================================
+   MEMBER MESSAGES
+   ============================================================ */
+function renderMemberMsgRecipientSelect(users) {
+  const sel = document.getElementById('memberMsgRecipient'); if (!sel) return;
+  const eligible = users.filter(u => {
+    const n = u.name.toLowerCase();
+    return n !== 'ahtisham' && n !== 'jaat nia' && n !== 'prachi' && n !== 'preeti';
+  });
+  sel.innerHTML = '<option value="">-- Select --</option>' + eligible.map(u => `<option value="${u.id}">${escapeHtml(u.name)}</option>`).join('');
+}
+document.getElementById('memberMsgForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!isAssistantQueen()) { toast('Access denied.', 'error'); return; }
+  const recipientId = Number(document.getElementById('memberMsgRecipient').value);
+  const text = document.getElementById('memberMsgText').value.trim();
+  if (!recipientId || !text) { toast('Fill all fields.', 'error'); return; }
+  await dbAdd('memberMessages', { senderId: activeUser.id, senderName: activeUser.name, recipientId, text, at: new Date().toISOString(), replies: [] });
+  document.getElementById('memberMsgText').value = '';
+  toast('Sent.', 'success');
+  broadcastChange(); await renderAll();
+});
+function renderMemberMsgInbox(messages, users) {
+  const host = document.getElementById('memberMsgInbox'); if (!host) return;
+  const mine = messages.filter(m => m.senderId === activeUser.id);
+  if (!mine.length) { host.innerHTML = `<p class="text-[10px] text-base-500 text-center py-4">No messages.</p>`; return; }
+  host.innerHTML = mine.slice().reverse().map(m => {
+    const recipient = users.find(u => u.id === m.recipientId);
+    const replies = m.replies || [];
+    return `<div class="bg-base-900 p-3 rounded-xl border border-base-800 space-y-2">
+        <div class="flex items-center justify-between"><p class="text-[10px] font-bold text-neon-cyan">→ ${escapeHtml(recipient ? recipient.name : 'Unknown')}</p><span class="text-[9px] text-base-500">${new Date(m.at).toLocaleString()}</span></div>
+        <p class="text-xs text-base-200 msg-bubble">${escapeHtml(m.text)}</p>
+        ${replies.length ? `<div class="mt-2 pt-2 border-t border-base-800 space-y-2"><p class="text-[9px] font-bold text-neon-gold">Replies:</p>${replies.map(r => `<div class="bg-base-850 p-2 rounded-lg border border-base-800"><p class="text-[9px] text-base-500">${new Date(r.at).toLocaleString()}</p><p class="text-xs text-base-200 mt-1 msg-bubble">${escapeHtml(r.text)}</p></div>`).join('')}</div>` : ''}
+      </div>`;
+  }).join('');
+}
+
+/* ============================================================
+   MY MESSAGES
+   ============================================================ */
+function renderMyMessagesInbox(memberMessages, complaints) {
+  const host = document.getElementById('myMessagesInbox'); if (!host) return;
+  const myMsgs = memberMessages.filter(m => m.recipientId === activeUser.id);
+  const myRequests = complaints.filter(c => c.fromId === activeUser.id);
+  let html = '';
+  if (myMsgs.length) {
+    html += `<div class="text-[10px] text-neon-cyan font-bold mb-1">Messages from Management</div>`;
+    html += myMsgs.slice().reverse().map(m => {
+      const replies = m.replies || [];
+      return `<div class="bg-base-900 p-3 rounded-xl border border-base-800 space-y-2">
+          <div class="flex items-center justify-between"><p class="text-[10px] font-bold text-neon-gold">From ${escapeHtml(m.senderName)}</p><span class="text-[9px] text-base-500">${new Date(m.at).toLocaleString()}</span></div>
+          <p class="text-xs text-base-200 msg-bubble">${escapeHtml(m.text)}</p>
+          ${replies.length ? `<div class="mt-2 pt-2 border-t border-base-800 space-y-2">${replies.map(r => `<div class="bg-base-850 p-2 rounded-lg border border-base-800"><p class="text-[9px] text-base-500">Your reply • ${new Date(r.at).toLocaleString()}</p><p class="text-xs text-base-200 mt-1 msg-bubble">${escapeHtml(r.text)}</p></div>`).join('')}</div>` : ''}
+          <div class="flex flex-col md:flex-row gap-2 pt-1"><textarea id="member-reply-${m.id}" rows="1" placeholder="Reply..." class="field-input flex-1 rounded-lg px-2 py-1.5 text-xs resize-none msg-bubble"></textarea><button onclick="sendMemberReply(${m.id})" class="bg-neon-gold text-base-950 font-bold rounded-lg px-3 py-1.5 text-[10px] uppercase tracking-wider h-fit">Reply</button></div>
+        </div>`;
+    }).join('');
+  }
+  if (myRequests.length) {
+    html += `<div class="text-[10px] text-neon-gold font-bold mt-4 mb-1">Your Requests</div>`;
+    html += myRequests.slice().reverse().map(c => {
+      const replies = c.replies || [];
+      return `<div class="bg-base-900 p-3 rounded-xl border border-base-800 space-y-2">
+          <p class="text-[9px] text-base-500">${new Date(c.createdAt).toLocaleString()}</p>
+          <p class="text-xs text-base-200 msg-bubble">${escapeHtml(c.message)}</p>
+          ${replies.length ? `<div class="mt-2 pt-2 border-t border-base-800 space-y-2">${replies.map(r => `<div class="bg-base-850 p-2 rounded-lg border border-base-800"><p class="text-[9px] text-base-500">${r.from === 'management' ? '🛡 Management' : 'You'} • ${new Date(r.at).toLocaleString()}</p><p class="text-xs text-base-200 mt-1 msg-bubble">${escapeHtml(r.text)}</p></div>`).join('')}</div>` : ''}
+        </div>`;
+    }).join('');
+  }
+  if (!html) host.innerHTML = `<p class="text-[10px] text-base-500 text-center py-4">No messages yet.</p>`;
+  else host.innerHTML = html;
+}
+async function sendMemberReply(memberMsgId) {
+  const ta = document.getElementById(`member-reply-${memberMsgId}`); if (!ta) return;
+  const text = ta.value.trim(); if (!text) return;
+  const m = await dbGet('memberMessages', memberMsgId); if (!m) return;
+  if (!m.replies) m.replies = [];
+  m.replies.push({ from: activeUser.name, text, at: new Date().toISOString() });
+  await dbPut('memberMessages', m);
+  toast('Reply sent.', 'success');
+  broadcastChange(); await renderAll();
+}
+
+/* ============================================================
+   ELECTIONS
+   ============================================================ */
+function renderCandidateChecklist(users) {
+  const girls = users.filter(u => u.name.toLowerCase() !== 'ahtisham');
+  const options = `<option value="">Select girl</option>` + girls.map(u => `<option value="${u.id}">${u.name}</option>`).join('');
+  const one = document.getElementById('candidateOne'), two = document.getElementById('candidateTwo');
+  if (one) { one.innerHTML = options; two.innerHTML = options; }
+}
+document.getElementById('createElectionForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const title = fd.get('title').trim();
+  const one = Number(fd.get('candidateOne'));
+  const two = Number(fd.get('candidateTwo'));
+  if (!one || !two || one === two) { toast('Select 2 different girls.', 'error'); return; }
+  const users = await dbGetAll('users');
+  const candidates = [one, two].map(id => { const u = users.find(x => x.id === id); return { id, name: u ? u.name : 'Unknown' }; });
+  await dbAdd('elections', { title, candidates, votes: [], status: 'ACTIVE', published: false });
+  e.target.reset();
+  toast('Election launched!', 'success');
+  broadcastChange(); await renderAll();
+});
+function renderElections(elections) {
+  const host = document.getElementById('electionsList');
+  if (elections.length === 0) { host.innerHTML = `<p class="text-xs text-base-500 text-center col-span-2 py-6">No active elections.</p>`; return; }
+  host.innerHTML = elections.map(el => {
+    const totalVotes = el.votes.length;
+    const myVote = el.votes.find(v => v.voterId === activeUser.id);
+    const isAdmin = isAhtisham();
+    const canSeeResults = isAdmin || el.published;
+    let bodyHtml = '';
+    if (canSeeResults) {
+      bodyHtml = el.candidates.map(c => {
+        const count = el.votes.filter(v => v.candidateId === c.id).length;
+        const pct = totalVotes ? Math.round((count / totalVotes) * 100) : 0;
+        const voters = el.votes.filter(v => v.candidateId === c.id).map(v => v.voterName).join(', ');
+        return `<div class="space-y-1"><div class="flex justify-between text-xs"><span class="font-bold text-base-200">${escapeHtml(c.name)}</span><span class="text-neon-cyan font-bold">${count} (${pct}%)</span></div><div class="h-2 bg-base-900 rounded-full overflow-hidden border border-base-800"><div class="h-full bg-gradient-to-r from-neon-gold to-neon-cyan" style="width: ${pct}%"></div></div>${voters ? `<p class="text-[9px] text-base-400">Voted: ${escapeHtml(voters)}</p>` : ''}</div>`;
+      }).join('');
+    } else if (myVote) {
+      bodyHtml = `<p class="text-xs text-neon-gold text-center py-2">You have voted! Results hidden.</p>`;
+    } else {
+      bodyHtml = `<div class="flex flex-wrap gap-2">` + el.candidates.map(c => `<button onclick="castVote(${el.id}, ${c.id})" class="bg-base-800 hover:bg-neon-cyan hover:text-base-950 text-xs font-bold px-3 py-1.5 rounded-lg border border-base-700 transition">Vote for ${escapeHtml(c.name)}</button>`).join('') + `</div>`;
+    }
+    return `<div class="bg-base-900/80 p-4 rounded-xl border border-base-800 space-y-3">
+        <div class="flex items-center justify-between"><h4 class="font-display text-xs font-bold text-neon-gold">${escapeHtml(el.title)}</h4><span class="text-[10px] px-2 py-0.5 rounded bg-base-800 text-base-300">${el.status}</span></div>
+        <div class="space-y-2">${bodyHtml}</div>
+        ${isAdmin ? `<div class="pt-2 border-t border-base-800 space-y-2"><div class="flex justify-between items-center"><span class="text-[10px] text-base-400">${totalVotes} votes</span><div class="flex gap-2"><button onclick="toggleElectionStatus(${el.id})" class="bg-base-800 text-base-300 border border-base-700 px-2.5 py-1 rounded text-xs font-bold">${el.status === 'ACTIVE' ? 'Inactive' : 'Active'}</button><button onclick="toggleShareResults(${el.id})" class="bg-neon-gold/20 text-neon-gold border border-neon-gold/40 px-2.5 py-1 rounded text-xs font-bold">${el.published ? 'Hide' : 'Share'}</button></div></div><div class="flex justify-end"><button onclick="deleteElection(${el.id})" class="bg-neon-pink/20 text-neon-pink border border-neon-pink/40 px-2.5 py-1 rounded text-xs font-bold">Delete</button></div></div>` : ''}
+      </div>`;
+  }).join('');
+}
+async function castVote(electionId, candidateId) {
+  const el = await dbGet('elections', electionId); if (!el) return;
+  if (el.status !== 'ACTIVE') { toast('Inactive.', 'error'); return; }
+  if (el.votes.some(v => v.voterId === activeUser.id)) { toast('Already voted.', 'error'); return; }
+  el.votes.push({ voterId: activeUser.id, voterName: activeUser.name, candidateId });
+  await dbPut('elections', el);
+  toast('Vote cast!', 'success');
+  broadcastChange(); await renderAll();
+}
+async function toggleShareResults(id) {
+  const el = await dbGet('elections', id); if (!el) return;
+  el.published = !el.published;
+  await dbPut('elections', el);
+  toast(el.published ? 'Results shared!' : 'Hidden', 'info');
+  broadcastChange(); await renderAll();
+}
+async function toggleElectionStatus(id) {
+  const el = await dbGet('elections', id); if (!el) return;
+  el.status = el.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
+  await dbPut('elections', el);
+  toast(el.status, 'info');
+  broadcastChange(); await renderAll();
+}
+async function deleteElection(id) {
+  if (!isAhtisham()) { toast('Only Ahtisham.', 'error'); return; }
+  const el = await dbGet('elections', id); if (!el) return;
+  if (!confirm(`Delete "${el.title}"?`)) return;
+  await dbDelete('elections', id);
+  toast('Deleted.', 'info');
+  broadcastChange(); await renderAll();
+}
+
+/* ============================================================
+   SEED / RESET / INIT
+   ============================================================ */
+async function runSeed() {
+  await dbClear('users'); await dbClear('approvals'); await dbClear('elections');
+  try { await dbClear('complaints'); } catch (_) {}
+  try { await dbClear('notices'); } catch (_) {}
+  try { await dbClear('notifications'); } catch (_) {}
+  try { await dbClear('mgmtMessages'); } catch (_) {}
+  try { await dbClear('memberMessages'); } catch (_) {}
+
+  const starterGirlAvatar = defaultAvatar('Nidhi Malik');
+  const defaultUsers = [
+    { memberId: 'V-1', name: 'Ahtisham', username: 'ahtisham', email: 'ahtisham@velvat.com', password: '123', role: 'Super Admin Ahtisham', memberType: 'Permanent Member', status: 'Active', rating: 5.0, monthlySalary: 1000000, walletBalance: 1000000, avatarUrl: defaultAvatar('Ahtisham'), instaUrl: 'https://instagram.com/ahtisham', hasLoggedIn: true },
+    { memberId: 'V-2', name: 'Jaat Nia', username: 'jaatnia', email: 'jaatnia@velvat.com', password: '123', role: 'Super Admin Queen', memberType: 'Permanent Member', status: 'Active', rating: 5.0, monthlySalary: 700000, walletBalance: 700000, avatarUrl: starterGirlAvatar, instaUrl: 'https://instagram.com/jaatnia', hasLoggedIn: true },
+    { memberId: 'V-3', name: 'Prachi', username: 'prachi', email: 'prachi@velvat.com', password: '123', role: 'Assistant Queen', memberType: 'Permanent Member', status: 'Active', rating: 4.8, monthlySalary: 500000, walletBalance: 500000, avatarUrl: starterGirlAvatar, instaUrl: '', hasLoggedIn: true },
+    { memberId: 'V-4', name: 'Preeti', username: 'preeti', email: 'preeti@velvat.com', password: '123', role: 'Assistant Queen', memberType: 'Permanent Member', status: 'Active', rating: 4.7, monthlySalary: 500000, walletBalance: 500000, avatarUrl: starterGirlAvatar, instaUrl: '', hasLoggedIn: true },
+    { memberId: 'V-5', name: 'Nidhi Malik', username: 'nidhi', email: 'nidhi@velvat.com', password: '123', role: 'Elite & Recruiter', memberType: 'Permanent Member', status: 'Active', rating: 4.5, monthlySalary: 450000, walletBalance: 450000, avatarUrl: starterGirlAvatar, instaUrl: '', hasLoggedIn: true },
+    { memberId: 'V-6', name: 'Vidhi', username: 'vidhi', email: 'vidhi@velvat.com', password: '123', role: 'Elite Member', memberType: 'Permanent Member', status: 'Active', rating: 4.5, monthlySalary: 450000, walletBalance: 450000, avatarUrl: starterGirlAvatar, instaUrl: '', hasLoggedIn: true }
+  ];
+  for (const u of defaultUsers) await dbAdd('users', u);
+  await dbAdd('notices', { title: 'Welcome to Velvet!', message: 'Official Velvet management portal.', postedBy: 'Ahtisham', createdAt: new Date().toISOString() });
+  await dbAdd('notifications', { type: 'SYSTEM_SETTING', key: 'assistantSalaryAccess', value: false });
+  await dbAdd('notifications', { type: 'SYSTEM_SETTING', key: 'eliteAccess', value: false });
+  await dbAdd('notifications', { type: 'SYSTEM_SETTING', key: 'currencyRates', value: { aedToInr: null, aedToUsd: null } });
+  await dbAdd('notifications', { type: 'SYSTEM_SETTING', key: 'pendingCurrencyRequest', value: null });
+  toast('Seeded!', 'success');
+}
+
+document.getElementById('seedBtn').addEventListener('click', async () => {
+  await runSeed();
+  await loadAssistantSalaryAccess(); await loadEliteAccess(); await loadCurrencyState();
+  if (activeUser) await renderAll();
+  broadcastChange();
+});
+
+document.getElementById('resetLocalStorageBtn').addEventListener('click', async () => {
+  if (!confirm('Reset Local Storage permanently?')) return;
+  try {
+    if (dbInstance) { try { dbInstance.close(); } catch (_) {} dbInstance = null; }
+    localStorage.clear(); sessionStorage.clear();
+    await new Promise((resolve) => {
+      const req = indexedDB.deleteDatabase(DB_NAME);
+      req.onsuccess = () => resolve();
+      req.onerror = () => resolve();
+      req.onblocked = () => setTimeout(resolve, 500);
+    });
+    alert('Reset done. Reloading.');
+    location.reload();
+  } catch (err) { alert('Reset failed: ' + err.message); }
+});
+
+document.getElementById('resetBtn').addEventListener('click', async () => {
+  if (!confirm('Reset entire database?')) return;
+  for (const s of ['users','approvals','elections','complaints','notices','notifications','mgmtMessages','memberMessages']) {
+    try { await dbClear(s); } catch (_) {}
+  }
+  activeUser = null; assistantSalaryAccess = false; eliteAccess = false;
+  currencyRates = { aedToInr: null, aedToUsd: null }; pendingCurrencyRequest = null;
+  showConvertedColumns = false; lastApprovalCount = 0;
+  document.getElementById('currentUserBadge').classList.add('hidden');
+  document.getElementById('authOverlay').classList.remove('hidden');
+  toast('Cleared', 'info');
+  broadcastChange();
+});
+
+(async function init() {
+  try {
+    await openDB();
+    let users = await dbGetAll('users');
+    if (users.length === 0) {
+      const cloudHasData = (window.VS && VS.cloud && VS.cloud.status && VS.cloud.status().configured)
+        ? await VS.cloud.whenReady().then(function (i) { return !!(i && i.hasData); }).catch(function () { return false; })
+        : false;
+      if (!cloudHasData) await runSeed();
+      users = await dbGetAll('users');
+    }
+    else if (await ensureMemberIds(users)) { /* member IDs auto-filled */ }
+    await loadAssistantSalaryAccess();
+    await loadEliteAccess();
+    await loadCurrencyState();
+    document.getElementById('loginEmail').value = '';
+  } catch (err) {
+    console.error('Init failed:', err);
+    alert('Init failed: ' + err.message);
+  }
+})();
+</script>
+<!-- VELVET BACK BUTTON (build-injected) -->
+<style>
+    /* VELVET BACK BUTTON — build-injected */
+    #velvetBackBtn {
+      position: fixed; left: 14px; bottom: 14px; z-index: 99990;
+      width: 46px; height: 46px; border-radius: 50%;
+      border: 1.5px solid rgba(246, 207, 93, 0.55);
+      background: linear-gradient(145deg, #171227, #0a0a12);
+      color: #f6cf5d; font: 900 20px/44px 'Orbitron', sans-serif; text-align: center;
+      text-decoration: none; cursor: pointer;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55), 0 0 14px rgba(246, 207, 93, 0.18);
+      transition: transform .15s, border-color .15s;
+    }
+    #velvetBackBtn:hover { transform: translateY(-2px); border-color: #f6cf5d; }
+    @media (max-width: 640px) {
+      #velvetBackBtn { left: 10px; bottom: 10px; width: 42px; height: 42px; line-height: 40px; font-size: 18px; }
+    }
+</style>
+<a href="#" id="velvetBackBtn" title="Wapis jao (Back)" aria-label="Back">&#8592;</a>
+<script>
+  /* VELVET BACK BUTTON — build-injected */
+  (function () {
+    var b = document.getElementById('velvetBackBtn');
+    if (!b) return;
+    b.addEventListener('click', function (e) {
+      e.preventDefault();
+      /* wapis gateway pe — portals ka entry point gateway hi hai,
+         fresh tab / deep history dono cases mein predictable */
+      try { location.href = 'gateway.html'; } catch (_) {}
+    });
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>THE VELVET — Secure Gateway</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="velvet-cloud-config.js?v=226"></script>
+<script src="velvet-core.js?v=227"></script>
+<style>
+  :root {
+    --bg: #05060a;
+    --gold: #f6cf5d;
+    --gold-soft: rgba(246, 207, 93, 0.55);
+    --line: rgba(246, 207, 93, 0.22);
+    --cyan: #67e8f9;
+    --pink: #f9a8d4;
+    --txt: #e8eaf2;
+    --muted: rgba(232, 234, 242, 0.55);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    font-family: 'Rajdhani', 'Segoe UI', sans-serif;
+    background:
+      radial-gradient(900px 500px at 85% -10%, rgba(120, 60, 200, 0.16), transparent 60%),
+      radial-gradient(700px 420px at -10% 110%, rgba(212, 175, 55, 0.10), transparent 60%),
+      var(--bg);
+    color: var(--txt);
+    display: flex; flex-direction: column; align-items: center;
+    padding: 26px 14px 60px;
+    min-height: 100vh;
+  }
+  .font-orb { font-family: 'Orbitron', sans-serif; }
+
+  .crest {
+    width: 84px; height: 84px; border-radius: 22px;
+    border: 1.5px solid var(--gold-soft);
+    background: linear-gradient(145deg, #171227, #0a0a12);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden; margin-bottom: 16px;
+    box-shadow: 0 0 34px rgba(246, 207, 93, 0.16), inset 0 1px 0 rgba(255,255,255,0.06);
+  }
+  .crest img { width: 100%; height: 100%; object-fit: cover; display: none; }
+  .crest span { font-family: 'Orbitron', sans-serif; font-size: 34px; font-weight: 900; color: var(--gold); }
+
+  h1.brand {
+    font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: clamp(22px, 4vw, 30px);
+    letter-spacing: 0.34em; text-indent: 0.34em; text-align: center;
+    background: linear-gradient(120deg, #fbe9a6 0%, #f6cf5d 45%, #caa53d 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .sub-line {
+    text-align: center; color: var(--muted); letter-spacing: 0.42em; text-indent: 0.42em;
+    font-size: 10.5px; text-transform: uppercase; margin-top: 9px;
+  }
+
+  .glass {
+    width: 100%; max-width: 470px;
+    background: linear-gradient(160deg, rgba(22, 18, 36, 0.88), rgba(9, 9, 16, 0.94));
+    border: 1px solid var(--line);
+    border-radius: 24px; padding: 26px 24px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(246, 207, 93, 0.10);
+    backdrop-filter: blur(10px);
+  }
+  .glass.wide { max-width: 980px; }
+
+  .field { margin-top: 16px; }
+  .field label {
+    display: block; font-size: 10.5px; letter-spacing: 0.22em; text-transform: uppercase;
+    color: var(--gold-soft); margin-bottom: 7px; font-weight: 700;
+  }
+  .field input {
+    width: 100%; padding: 13px 15px; border-radius: 13px;
+    background: rgba(5, 6, 12, 0.8); border: 1px solid rgba(246, 207, 93, 0.24);
+    color: var(--txt); font: 600 15px 'Rajdhani', sans-serif; outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .field input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(246, 207, 93, 0.14); }
+
+  .btn-gold {
+    width: 100%; margin-top: 20px; padding: 13px; border: none; border-radius: 13px; cursor: pointer;
+    font: 900 13px 'Orbitron', sans-serif; letter-spacing: 0.2em; text-transform: uppercase; color: #171104;
+    background: linear-gradient(120deg, #fbe9a6, #f6cf5d 55%, #d9a93c);
+    box-shadow: 0 10px 26px rgba(246, 207, 93, 0.28);
+    transition: transform .15s, filter .15s;
+  }
+  .btn-gold:hover { filter: brightness(1.06); transform: translateY(-1px); }
+  .btn-ghost {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 11px 18px; border-radius: 12px; cursor: pointer; text-decoration: none;
+    font: 700 11px 'Orbitron', sans-serif; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--gold); background: rgba(246, 207, 93, 0.07); border: 1px solid var(--line);
+    transition: background .2s, border-color .2s;
+  }
+  .btn-ghost:hover { background: rgba(246, 207, 93, 0.15); border-color: var(--gold-soft); }
+  .btn-ghost.danger { color: #fda4af; border-color: rgba(244, 63, 94, 0.35); background: rgba(244,63,94,0.08); }
+  .btn-ghost.danger:hover { background: rgba(244, 63, 94, 0.16); border-color: rgba(251, 113, 133, 0.6); }
+
+  .gate-error {
+    display: none; margin-top: 14px; padding: 10px 14px; border-radius: 11px;
+    background: rgba(70, 8, 20, 0.55); border: 1px solid rgba(244, 63, 94, 0.4);
+    color: #fecdd3; font-size: 13.5px; font-weight: 600; text-align: center;
+  }
+  .lock-note {
+    display: none; margin-top: 16px; padding: 11px 14px; border-radius: 12px;
+    background: rgba(35, 22, 4, 0.6); border: 1px solid rgba(246, 207, 93, 0.4);
+    color: #fde68a; font-size: 13px; font-weight: 600; text-align: center;
+  }
+
+  .foot {
+    margin-top: 22px; color: rgba(232,234,242,0.4); font-size: 11.5px; letter-spacing: 0.14em;
+    text-transform: uppercase; text-align: center;
+  }
+
+  /* ============ DASHBOARD ============ */
+  #dashScreen { display: none; width: 100%; max-width: 1060px; }
+  .dash-top {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    background: linear-gradient(160deg, rgba(22, 18, 36, 0.85), rgba(9, 9, 16, 0.92));
+    border: 1px solid var(--line); border-radius: 20px; padding: 16px 20px; margin-bottom: 18px;
+  }
+  .who { display: flex; align-items: center; gap: 13px; min-width: 0; }
+  .who img, .who .ava-fb {
+    width: 52px; height: 52px; border-radius: 50%; object-fit: cover;
+    border: 2px solid var(--gold-soft); background: #161224;
+  }
+  .who .ava-fb { display: flex; align-items: center; justify-content: center; font: 900 20px 'Orbitron'; color: var(--gold); }
+  .who-name { font: 800 17px 'Orbitron', sans-serif; letter-spacing: 0.06em; }
+  .who-role { color: var(--gold); font-size: 11px; letter-spacing: 0.24em; text-transform: uppercase; font-weight: 700; margin-top: 3px; }
+
+  .sec-title {
+    display: flex; align-items: center; gap: 10px; margin: 22px 2px 12px;
+    font: 800 12px 'Orbitron', sans-serif; letter-spacing: 0.3em; text-transform: uppercase; color: var(--gold);
+  }
+  .sec-title::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--line), transparent); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 14px; }
+  .card {
+    background: linear-gradient(160deg, rgba(22, 18, 36, 0.9), rgba(9, 9, 16, 0.95));
+    border: 1px solid var(--line); border-radius: 18px; padding: 18px;
+    text-decoration: none; color: var(--txt); display: block;
+    transition: transform .18s, border-color .18s, box-shadow .18s;
+  }
+  a.card:hover, button.card:hover { transform: translateY(-3px); border-color: var(--gold-soft); box-shadow: 0 14px 30px rgba(0,0,0,.45); }
+  .card .ic { font-size: 24px; }
+  .card h3 { font: 800 13.5px 'Orbitron', sans-serif; letter-spacing: 0.08em; margin: 10px 0 6px; }
+  .card p { color: var(--muted); font-size: 13px; line-height: 1.45; }
+  .card .chip {
+    display: inline-block; margin-top: 10px; padding: 3px 10px; border-radius: 999px;
+    font: 700 10px 'Orbitron'; letter-spacing: 0.14em; text-transform: uppercase;
+    background: rgba(103, 232, 249, 0.1); border: 1px solid rgba(103, 232, 249, 0.35); color: var(--cyan);
+  }
+  .card .chip.warm { background: rgba(246, 207, 93, 0.1); border-color: rgba(246, 207, 93, 0.4); color: var(--gold); }
+
+  .vault-row { display: flex; flex-wrap: wrap; gap: 12px; }
+  .vault-row .btn-ghost { flex: 1 1 220px; padding: 15px 18px; font-size: 12px; }
+  .fineprint { margin-top: 12px; color: rgba(232,234,242,0.42); font-size: 12px; line-height: 1.6; }
+
+  /* ===== MASTER CONTROL (Ahtisham only) ===== */
+  #mcOverlay { display:none; position:fixed; inset:0; z-index:9998; background:rgba(3,4,8,.93); backdrop-filter:blur(10px); overflow-y:auto; padding:26px 14px; }
+  .mc-wrap { max-width:920px; margin:0 auto; }
+  .mc-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
+  .mc-title { font:800 15px 'Orbitron', sans-serif; letter-spacing:.2em; color:var(--gold); text-transform:uppercase; }
+  .mc-close { border:1px solid rgba(244,63,94,.4); background:rgba(244,63,94,.1); color:#fda4af; cursor:pointer; font:700 11px 'Orbitron', sans-serif; padding:9px 18px; border-radius:999px; }
+  .mc-tabs { display:flex; gap:8px; margin-bottom:16px; }
+  .mc-tab { flex:1; padding:12px; border:1px solid var(--line); background:rgba(246,207,93,.06); color:rgba(232,234,242,.6); cursor:pointer; font:800 11px 'Orbitron', sans-serif; letter-spacing:.14em; text-transform:uppercase; border-radius:12px; }
+  .mc-tab.active { color:#171104; background:linear-gradient(120deg,#fbe9a6,#f6cf5d 55%,#d9a93c); border-color:transparent; }
+  .mc-panel { background:linear-gradient(160deg,rgba(22,18,36,.9),rgba(9,9,16,.95)); border:1px solid var(--line); border-radius:18px; padding:20px; }
+  .mc-row { display:grid; grid-template-columns:1fr 1fr 40px; gap:10px; margin-bottom:10px; }
+  .mc-row input { padding:11px 13px; border-radius:11px; background:rgba(5,6,12,.8); border:1px solid rgba(246,207,93,.24); color:var(--txt); font:600 13.5px 'Rajdhani', sans-serif; outline:none; width:100%; }
+  .mc-row input:focus { border-color:var(--gold); }
+  .mc-row .del { border:1px solid rgba(244,63,94,.35); background:rgba(244,63,94,.08); color:#fda4af; border-radius:11px; cursor:pointer; font-size:15px; }
+  .mc-btn { padding:12px 20px; border:none; border-radius:12px; cursor:pointer; font:900 12px 'Orbitron', sans-serif; letter-spacing:.14em; text-transform:uppercase; color:#171104; background:linear-gradient(120deg,#fbe9a6,#f6cf5d 55%,#d9a93c); box-shadow:0 8px 20px rgba(246,207,93,.24); }
+  .mc-btn:disabled { opacity:.55; cursor:wait; }
+  .mc-btn.sub { background:rgba(246,207,93,.08); color:var(--gold); border:1px solid var(--line); box-shadow:none; }
+  .mc-hint { color:rgba(232,234,242,.45); font-size:12px; line-height:1.65; margin-top:12px; }
+  .mc-result { display:none; margin-top:14px; padding:12px 14px; border-radius:12px; background:rgba(6,28,18,.6); border:1px solid rgba(52,211,153,.35); color:#a7f3d0; font-size:13px; line-height:1.7; max-height:230px; overflow-y:auto; word-break:break-word; }
+  .mc-result.err { background:rgba(48,8,16,.6); border-color:rgba(244,63,94,.4); color:#fecdd3; }
+  .mc-result code { color:#fde68a; font-size:11.5px; }
+  .mc-select { width:100%; padding:11px 13px; border-radius:11px; background:rgba(5,6,12,.8); border:1px solid rgba(246,207,93,.24); color:var(--txt); font:600 14px 'Rajdhani', sans-serif; outline:none; }
+  .mc-imgs { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; margin-top:14px; max-height:340px; overflow-y:auto; }
+  .mc-img { border:1px solid var(--line); border-radius:12px; overflow:hidden; cursor:pointer; background:#0a0a12; position:relative; transition:.15s; }
+  .mc-img:hover { border-color:var(--gold-soft); }
+  .mc-img.sel { border-color:var(--gold); box-shadow:0 0 0 2px rgba(246,207,93,.35); }
+  .mc-img img { width:100%; height:92px; object-fit:cover; display:block; background:#111; }
+  .mc-img .u { padding:7px 8px; font-size:9.5px; color:rgba(232,234,242,.55); word-break:break-all; line-height:1.4; height:54px; overflow:hidden; }
+  .mc-img .tag { position:absolute; top:6px; left:6px; background:rgba(0,0,0,.72); color:#fde68a; font:700 8.5px 'Orbitron', sans-serif; padding:2px 7px; border-radius:999px; letter-spacing:.08em; }
+  .mc-lbl { display:block; font-size:10px; letter-spacing:.2em; text-transform:uppercase; color:rgba(246,207,93,.6); margin-bottom:6px; font-weight:800; }
+
+  /* member view */
+  .member-card {
+    max-width: 470px; width: 100%;
+    background: linear-gradient(160deg, rgba(22, 18, 36, 0.9), rgba(9, 9, 16, 0.95));
+    border: 1px solid var(--line); border-radius: 20px; padding: 22px; margin: 0 auto;
+  }
+  .kv { display: flex; justify-content: space-between; gap: 14px; padding: 9px 2px; border-bottom: 1px dashed rgba(246,207,93,0.14); font-size: 14.5px; }
+  .kv:last-child { border-bottom: none; }
+  .kv .k { color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; font-size: 11px; font-weight: 700; padding-top: 3px; }
+  .kv .v { font-weight: 700; text-align: right; word-break: break-word; }
+  .kv .v.gold { color: var(--gold); } .kv .v.cyan { color: var(--cyan); }
+
+  @media (max-width: 540px) {
+    .glass { padding: 22px 18px; }
+    .dash-top { padding: 14px 16px; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- ============ SECURITY GATE (LOGIN) ============ -->
+  <div id="gateScreen" style="width:100%; max-width:470px; display:flex; flex-direction:column; align-items:center;">
+    <div class="crest"><img id="crestImg" alt="" /><span id="crestLetter">V</span></div>
+    <h1 class="brand">THE VELVET</h1>
+    <div class="sub-line">Secure Member Gateway · Restricted Zone</div>
+
+    <div class="lock-note" id="lockNote">
+      🔒 Portal access locked — a <b>management</b> login is required to open that portal.
+    </div>
+
+    <div class="glass" style="margin-top:20px;">
+      <form id="gateForm" autocomplete="off">
+        <div class="field" style="margin-top:0;">
+          <label for="gateId">Username or Email</label>
+          <input id="gateId" type="text" placeholder="Enter your member username or email" required />
+        </div>
+        <div class="field">
+          <label for="gatePass">Password</label>
+          <input id="gatePass" type="password" placeholder="••••••••" required />
+        </div>
+        <div class="gate-error" id="gateError"></div>
+        <button type="submit" class="btn-gold" id="gateBtn">Unlock Gateway</button>
+      </form>
+      <div style="margin-top:16px; display:flex; gap:10px;">
+        <a class="btn-ghost" href="index.html" style="flex:1;">⌂ Official Site</a>
+        <a class="btn-ghost" href="apply.html" style="flex:1;">📝 Apply for Membership</a>
+      </div>
+    </div>
+
+    <div class="foot">Management login unlocks portals &amp; the data vault</div>
+  </div>
+
+  <!-- ============ DASHBOARD (AFTER LOGIN) ============ -->
+  <div id="dashScreen">
+    <div class="dash-top">
+      <div class="who">
+        <img id="dashAvatar" alt="" style="display:none;" />
+        <div class="ava-fb" id="dashAvatarFallback" style="display:none;">V</div>
+        <div>
+          <div class="who-name" id="dashName">—</div>
+          <div class="who-role" id="dashRole">—</div>
+        </div>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a class="btn-ghost" href="index.html">⌂ Official Site</a>
+        <button class="btn-ghost danger" id="logoutBtn" type="button">⏻ Lock Gateway</button>
+      </div>
+    </div>
+
+    <!-- MANAGEMENT VIEW -->
+    <div id="mgmtView" style="display:none;">
+      <div class="sec-title">Command Portals</div>
+      <div class="grid">
+        <a class="card" href="unified.html">
+          <div class="ic">👑</div>
+          <h3>Unified Command Portal</h3>
+          <p>Roster Tracker · Hall of Queens · Candidate Review Board · Cyber Admin — all in one place.</p>
+          <span class="chip warm">Open Portal →</span>
+        </a>
+        <a class="card" href="portal.html">
+          <div class="ic">🗄️</div>
+          <h3>NEON VAULT Console</h3>
+          <p>Core member management console — approvals, elections, payroll, messaging.</p>
+          <span class="chip warm">Open Console →</span>
+        </a>
+        <a class="card" href="bms.html">
+          <div class="ic">💼</div>
+          <h3>Velvet BMS</h3>
+          <p>Business management suite — member profiles, ratings &amp; referral tracking.</p>
+          <span class="chip warm">Open BMS →</span>
+        </a>
+        <a class="card" href="unified.html#candidates">
+          <div class="ic">📝</div>
+          <h3>Candidate Applications</h3>
+          <p>Review the membership dossiers submitted from the official site.</p>
+          <span class="chip" id="pendingChip">Loading…</span>
+        </a>
+        <a class="card" href="master/THE_VELVET_MASTER.html">
+          <div class="ic">🗂️</div>
+          <h3>Master File (All-in-One)</h3>
+          <p>The entire system packed in a single HTML file — works even without this server.</p>
+          <span class="chip warm">Open Master →</span>
+        </a>
+        <a class="card" href="#" id="masterControlCard" style="display:none" onclick="openMasterControl(); return false;">
+          <div class="ic">🎛️</div>
+          <h3>Master Control</h3>
+          <p>Poori website ka <b>text aur images</b> ek jagah se change karo — sab pages + master file, files mein permanent save.</p>
+          <span class="chip warm">Ahtisham Only · Open →</span>
+        </a>
+      </div>
+
+      <div class="sec-title">Data Vault — Total Backup &amp; Restore</div>
+      <div class="glass wide">
+        <div class="vault-row">
+          <button class="btn-ghost" id="exportBtn" type="button">⬇ Export Total Backup</button>
+          <button class="btn-ghost" id="importBtn" type="button">♻️ Import / Restore Backup</button>
+          <button class="btn-ghost" id="uploadFilesBtn" type="button">☁️ Upload Backup Files → Cloud</button>
+          <input type="file" id="importFile" accept=".json,application/json" style="display:none;" />
+          <input type="file" id="uploadFilesInput" accept=".json,application/json" multiple style="display:none;" />
+        </div>
+        <p class="fineprint">
+          <b>Export</b> = backup file download (har website pe jo data hai, uski file banao).
+          <b>☁️ Upload</b> = saari backup files ek saath select karo — system <b>KHUD pehchan lega</b> kaunsi file kis website/module ki hai
+          (Total / BMS / Queens / Admin) — sab cloud pe <b>JUD</b> jayega, kuch delete nahi hoga. Phir har device pe data khud aa jayega.
+          <b>Import</b> = backup file wapas lana (restore).
+        </p>
+      </div>
+    </div>
+
+    <!-- MEMBER VIEW (non-management) -->
+    <div id="memberView" style="display:none;">
+      <div class="member-card">
+        <div style="text-align:center; margin-bottom:14px;">
+          <div style="font:800 12px 'Orbitron'; letter-spacing:.3em; color:var(--gold); text-transform:uppercase;">Member Access</div>
+          <div style="color:var(--muted); font-size:12px; margin-top:5px;">Your member console &amp; the Hall of Queens</div>
+        </div>
+        <div class="kv"><span class="k">Name</span><span class="v" id="mName">—</span></div>
+        <div class="kv"><span class="k">Member ID</span><span class="v cyan" id="mId">—</span></div>
+        <div class="kv"><span class="k">Role</span><span class="v gold" id="mRole">—</span></div>
+        <div class="kv"><span class="k">Membership</span><span class="v" id="mType">—</span></div>
+        <div class="kv"><span class="k">Rating</span><span class="v gold" id="mRating">—</span></div>
+        <div class="kv"><span class="k">Wallet</span><span class="v" id="mWallet">—</span></div>
+        <div style="margin-top:16px; display:flex; gap:10px;">
+          <a class="btn-ghost" href="portal.html" style="flex:1;">🗄️ Member Console</a>
+          <a class="btn-ghost" href="queens.html" style="flex:1;">🏛 Hall of Queens</a>
+        </div>
+        <div style="margin-top:10px; display:flex; gap:10px;">
+          <a class="btn-ghost" href="index.html" style="flex:1;">⌂ Official Site</a>
+          <a class="btn-ghost" href="apply.html" style="flex:1;">📝 Apply</a>
+        </div>
+        <p style="color:rgba(232,234,242,.4); font-size:11px; margin-top:14px; text-align:center; line-height:1.5;">
+          Console khult hi uska apna login aayega — apne member credentials se log in karen.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MASTER CONTROL (Ahtisham only) ============ -->
+  <div id="mcOverlay">
+    <div class="mc-wrap">
+      <div class="mc-head">
+        <div>
+          <div class="mc-title">🎛️ Master Control</div>
+          <div style="color:rgba(232,234,242,.5); font-size:11.5px; margin-top:4px; letter-spacing:.1em; text-transform:uppercase;">Poori website ka text &amp; images — sab pages + master file</div>
+        </div>
+        <button class="mc-close" onclick="closeMasterControl()">✕ Close</button>
+      </div>
+
+      <div class="mc-tabs">
+        <button class="mc-tab active" id="mcTabText" onclick="mcShowTab('text')">🔤 Text Change</button>
+        <button class="mc-tab" id="mcTabImg" onclick="mcShowTab('img')">🖼️ Images Change</button>
+      </div>
+
+      <!-- TEXT TAB -->
+      <div class="mc-panel" id="mcTextPanel">
+        <div id="mcRows"></div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:6px;">
+          <button class="mc-btn sub" onclick="mcAddRow()">+ Add Row</button>
+          <button class="mc-btn" id="mcApplyBtn" onclick="mcApplyText()">🔁 Sab Pages Mein Change Karo</button>
+        </div>
+        <div class="mc-hint">
+          Purana text <b>exact</b> likho (browser se copy karo — case aur spaces same hone chahiye).
+          Change <b>files mein permanent save</b> hota hai — index, apply, gateway, portal, queens, unified, bms aur
+          master file ke andar ka content sab. Backup khud <code>.text-backups/</code> mein ban jata hai.
+          Baad mein GitHub pe files push kar dena to public site pe bhi naya text chala jayega.
+        </div>
+        <div class="mc-result" id="mcTextResult"></div>
+      </div>
+
+      <!-- IMAGE TAB -->
+      <div class="mc-panel" id="mcImagePanel" style="display:none;">
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
+          <div style="flex:1; min-width:220px;">
+            <label class="mc-lbl">Page chuno</label>
+            <select class="mc-select" id="mcPageSelect">
+              <option value="index.html">index.html — Landing Page</option>
+              <option value="apply.html">apply.html — Apply Form</option>
+              <option value="portal.html">portal.html — NEON Console</option>
+              <option value="queens.html">queens.html — Hall of Queens</option>
+              <option value="unified.html">unified.html — Unified Portal</option>
+              <option value="bms.html">bms.html — Velvet BMS</option>
+            </select>
+          </div>
+          <button class="mc-btn sub" id="mcScanBtn" onclick="mcScanImages()">🔍 Images Dhundo</button>
+        </div>
+        <div class="mc-imgs" id="mcImgGrid" style="display:none;"></div>
+        <div id="mcImgEdit" style="display:none; margin-top:16px; border-top:1px dashed rgba(246,207,93,.25); padding-top:16px;">
+          <div style="font:700 11px 'Orbitron', sans-serif; color:var(--gold); letter-spacing:.14em; text-transform:uppercase; margin-bottom:10px;">Selected image:</div>
+          <input id="mcOldUrl" readonly style="width:100%; padding:10px 12px; border-radius:10px; background:rgba(5,6,12,.8); border:1px solid rgba(246,207,93,.2); color:rgba(232,234,242,.7); font-size:11px; margin-bottom:10px;" />
+          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <input id="mcNewUrl" type="url" placeholder="Naya image URL (https://...)" style="flex:1; min-width:220px; padding:11px 13px; border-radius:11px; background:rgba(5,6,12,.8); border:1px solid rgba(246,207,93,.24); color:var(--txt); font:600 13.5px 'Rajdhani', sans-serif; outline:none;" />
+            <span style="color:rgba(232,234,242,.4); font-size:11px;">ya apni picture:</span>
+            <input id="mcImgFile" type="file" accept="image/*" style="color:rgba(232,234,242,.7); font-size:12px; max-width:230px;" />
+          </div>
+          <div style="margin-top:12px;">
+            <button class="mc-btn" id="mcImgApplyBtn" onclick="mcApplyImage()">🖼️ Image Change Karo</button>
+          </div>
+        </div>
+        <div class="mc-hint">Image change bhi files mein save hoti hai (upload <b>images/</b> folder mein jati hai).
+        Landing ke hero, gallery — sab isi se change hoti hain. GitHub pe <code>images/</code> folder bhi push karna.</div>
+        <div class="mc-result" id="mcImgResult"></div>
+      </div>
+
+    </div>
+  </div>
+
+<script>
+(function () {
+  'use strict';
+
+  var session = null;
+  var EDITOR_TOKEN = '__EDITOR_TOKEN__';
+
+  function fmtMoney(n) {
+    if (n === Infinity || n === 'Infinity') return '∞ Infinite';
+    return 'AED ' + (Number(n) || 0).toLocaleString('en-IN');
+  }
+
+  function setLogo(dataUrl) {
+    if (!dataUrl) return;
+    var img = document.getElementById('crestImg');
+    img.src = dataUrl;
+    img.style.display = 'block';
+    document.getElementById('crestLetter').style.display = 'none';
+  }
+
+  function showLockNoteIfNeeded() {
+    var params = new URLSearchParams(location.search);
+    if (params.get('lock')) {
+      document.getElementById('lockNote').style.display = 'block';
+      try { history.replaceState(null, '', 'gateway.html'); } catch (_) {}
+    }
+  }
+
+  function renderDash() {
+    var s = session;
+    if (!s) return;
+    document.getElementById('gateScreen').style.display = 'none';
+    document.getElementById('dashScreen').style.display = 'block';
+
+    document.getElementById('dashName').textContent = s.name || s.username;
+    document.getElementById('dashRole').textContent = s.role || 'Member';
+
+    var av = document.getElementById('dashAvatar');
+    if (s.avatarUrl) { av.src = s.avatarUrl; av.style.display = 'block'; document.getElementById('dashAvatarFallback').style.display = 'none'; }
+    else { document.getElementById('dashAvatarFallback').style.display = 'flex'; }
+
+    if (s.isManagement) {
+      document.getElementById('mgmtView').style.display = 'block';
+      document.getElementById('memberView').style.display = 'none';
+      loadPendingCount();
+      /* Master Control sirf Ahtisham (Super Admin) ke liye */
+      var isAhtisham = String(s.name || '').toLowerCase() === 'ahtisham' ||
+                       String(s.role || '') === 'Super Admin Ahtisham';
+      document.getElementById('masterControlCard').style.display = isAhtisham ? 'block' : 'none';
+    } else {
+      document.getElementById('mgmtView').style.display = 'none';
+      document.getElementById('memberView').style.display = 'block';
+      document.getElementById('mName').textContent = s.name || '—';
+      document.getElementById('mId').textContent = s.memberId || '—';
+      document.getElementById('mRole').textContent = s.role || '—';
+      document.getElementById('mRating').textContent = (s.rating !== '' ? s.rating + ' ★' : '—');
+      document.getElementById('mWallet').textContent = (s.walletBalance !== '' ? fmtMoney(s.walletBalance) : '—');
+      loadMemberType(s);
+    }
+  }
+
+  function loadMemberType(s) {
+    VS.vault.openEnsure('NeonVaultDB', VS.backup.databases[0].stores).then(function (db) {
+      return VS.vault.getAll(db, 'users').then(function (users) {
+        db.close();
+        var fresh = null;
+        for (var i = 0; i < users.length; i++) if (users[i].id === s.userId) fresh = users[i];
+        if (fresh && document.getElementById('mType')) {
+          document.getElementById('mType').textContent = fresh.memberType || '—';
+          if (fresh.rating != null) document.getElementById('mRating').textContent = fresh.rating + ' ★';
+          if (fresh.walletBalance != null) document.getElementById('mWallet').textContent = fmtMoney(fresh.walletBalance);
+        }
+      });
+    }).catch(function () {});
+  }
+
+  function loadPendingCount() {
+    var chip = document.getElementById('pendingChip');
+    VS.vault.openEnsure('VelvetPortalDB', VS.backup.databases[4].stores).then(function (db) {
+      return Promise.all([VS.vault.getAll(db, 'candidates'), VS.vault.getAll(db, 'adminProfiles')]).then(function (res) {
+        db.close();
+        return res;
+      });
+    }).then(function (res) {
+      var candidates = res[0], profiles = res[1];
+      var totalProfiles = Math.max(1, profiles.length);
+      var pending = 0;
+      for (var i = 0; i < candidates.length; i++) {
+        var c = candidates[i];
+        var votes = Object.values(c.approvals || {});
+        var approved = votes.filter(function (v) { return v === 'approved'; }).length;
+        if (!(votes.length === totalProfiles && approved === totalProfiles)) pending++;
+      }
+      chip.textContent = candidates.length
+        ? (pending + ' Pending / ' + candidates.length + ' Total')
+        : '0 Pending';
+    }).catch(function () { chip.textContent = '0 Pending'; });
+  }
+
+  /* ---------- LOGIN ---------- */
+  document.getElementById('gateForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var btn = document.getElementById('gateBtn');
+    var err = document.getElementById('gateError');
+    err.style.display = 'none';
+    btn.disabled = true; btn.textContent = 'Verifying…';
+    VS.auth.login(document.getElementById('gateId').value, document.getElementById('gatePass').value)
+      .then(function (user) {
+        session = VS.session.create(user);
+        document.getElementById('gatePass').value = '';
+        VS.toast('Gateway unlocked — welcome ' + (user.name || user.username), 'success');
+        renderDash();
+      })
+      .catch(function () {
+        err.textContent = '✖ Invalid credentials — access denied.';
+        err.style.display = 'block';
+      })
+      .then(function () { btn.disabled = false; btn.textContent = 'Unlock Gateway'; });
+  });
+
+  /* ---------- LOGOUT ---------- */
+  document.getElementById('logoutBtn').addEventListener('click', function () {
+    VS.session.destroy();
+    session = null;
+    document.getElementById('dashScreen').style.display = 'none';
+    document.getElementById('gateScreen').style.display = 'flex';
+    VS.toast('Gateway locked.', 'info');
+  });
+
+  /* ---------- TOTAL EXPORT (sirf file download) ---------- */
+  document.getElementById('exportBtn').addEventListener('click', function () {
+    var b = document.getElementById('exportBtn');
+    b.disabled = true; b.textContent = 'Packing…';
+    VS.backup.exportAll().catch(function (err) { VS.toast('Export failed: ' + err.message, 'error'); })
+      .then(function () { b.disabled = false; b.textContent = '⬇ Export Total Backup'; });
+  });
+
+  /* ---------- BACKUP FILE DETECT (core ka shared detector) ---------- */
+  function velvetDetectBackupFile(data) {
+    if (window.VS && VS.cloud && VS.cloud.detectBackupFile) return VS.cloud.detectBackupFile(data);
+    return null;
+  }
+
+  /* ---------- UPLOAD BACKUP FILES → CLOUD (khud detect) ---------- */
+  document.getElementById('uploadFilesBtn').addEventListener('click', function () {
+    document.getElementById('uploadFilesInput').click();
+  });
+  document.getElementById('uploadFilesInput').addEventListener('change', function (e) {
+    var files = Array.prototype.slice.call(e.target.files || []);
+    e.target.value = '';
+    if (!files.length) return;
+    var b = document.getElementById('uploadFilesBtn');
+    b.disabled = true; b.textContent = '📁 ' + files.length + ' file(s) parhi ja rahi hain…';
+    Promise.all(files.map(function (f) {
+      return f.text().then(function (t) {
+        try { var d = velvetDetectBackupFile(JSON.parse(t)); return d ? { file: f.name, frag: d } : { file: f.name, frag: null }; }
+        catch (err) { return { file: f.name, frag: null, err: err.message }; }
+      }).catch(function (err) { return { file: f.name, frag: null, err: err.message }; });
+    })).then(function (results) {
+      var frags = [], good = [], bad = [];
+      results.forEach(function (r) {
+        if (r.frag) { frags.push(r.frag); good.push('✓ ' + r.file + ' — ' + r.frag.label + ' (' + r.frag.info + ')'); }
+        else bad.push('⚠️ ' + r.file + (r.err ? ' — samajh nahi aayi (' + r.err + ')' : ' — format nahi samjha (skip)'));
+      });
+      if (!frags.length) {
+        b.disabled = false; b.textContent = '☁️ Upload Backup Files → Cloud';
+        alert('❌ Koi valid backup file nahi mili:\n\n' + bad.join('\n'));
+        return;
+      }
+      b.textContent = '☁️ ' + frags.length + ' file(s) ka data cloud pe ja raha hai… (pics ho to thoda waqt, tab band mat karo)';
+      VS.cloud.uploadFragments(frags).then(function (r) {
+        b.disabled = false; b.textContent = '☁️ Upload Backup Files → Cloud';
+        if (r.ok) {
+          var parts = r.counts.map(function (cnt) { return '• ' + cnt.name + ' (' + cnt.recs + ' rec' + (cnt.pics ? ', ' + cnt.pics + ' pics' : '') + ')'; });
+          alert('✅ ' + good.length + ' file(s) upload ho gayin!\n\n' +
+            'Detect hui files:\n' + good.join('\n') +
+            (bad.length ? '\n' + bad.join('\n') : '') +
+            '\n\nCloud pe ab ye data hai:\n' + (parts.join('\n') || '(khaali)') +
+            '\n\nHar device par aam tor par 2.5 sec polling ke andar aa jayega.');
+        } else {
+          alert('❌ Upload fail — ' + (r.error || 'unknown') + '\nInternet check kar ke dobara try karo.');
+        }
+      }).catch(function (err) {
+        b.disabled = false; b.textContent = '☁️ Upload Backup Files → Cloud';
+        alert('❌ Upload fail — ' + err.message);
+      });
+    });
+  });
+
+  /* ---------- TOTAL IMPORT ---------- */
+  document.getElementById('importBtn').addEventListener('click', function () {
+    document.getElementById('importFile').click();
+  });
+  document.getElementById('importFile').addEventListener('change', function (e) {
+    var file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    VS.backup.importFromFile(file).then(function (payload) {
+      var sum = VS.backup.summary(payload);
+      var ok = confirm(
+        '⚠️ RESTORE TOTAL BACKUP?\n\n' +
+        'Backup date: ' + (sum.exportedAt || 'unknown') + '\n' +
+        'Records: ' + sum.total + '\n' +
+        'Stored keys: ' + sum.lsKeys + '\n\n' +
+        'This REPLACES all current Velvet data on this browser.\n' +
+        'The page will reload after restore.'
+      );
+      if (!ok) return;
+      return VS.backup.restore(payload).then(function () {
+        try { if (window.VS && VS.cloud) VS.cloud.pushAll(); } catch (_) {}
+        alert('✅ Total backup restored successfully.');
+        location.reload();
+      });
+    }).catch(function (err) {
+      VS.toast(err.message, 'error');
+    });
+  });
+
+  /* ---------- MASTER CONTROL (Ahtisham only) ---------- */
+  function mcApi(endpoint, payload) {
+    return fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Editor-Token': EDITOR_TOKEN },
+      body: JSON.stringify(payload)
+    }).then(function (res) {
+      return res.text().then(function (txt) {
+        var data = null;
+        try { data = JSON.parse(txt); } catch (_) {}
+        if (!data) throw new Error('Master Control sirf server ke saath chalta hai (npm run dev / node server.js). GitHub Pages par files manually update karni hoti hain.');
+        if (!data.ok) throw new Error(data.error || 'Unknown error');
+        return data;
+      });
+    }).catch(function (e) {
+      if (String(e.message).indexOf('Failed to fetch') !== -1 || e.name === 'TypeError') {
+        throw new Error('Server nahi chal raha. Master Control ke liye npm run dev chalao.');
+      }
+      throw e;
+    });
+  }
+
+  function mcShowResult(id, text, isErr) {
+    var box = document.getElementById(id);
+    box.style.display = 'block';
+    box.classList.toggle('err', !!isErr);
+    box.innerHTML = text;
+  }
+
+  window.openMasterControl = function () {
+    document.getElementById('mcOverlay').style.display = 'block';
+    mcShowTab('text');
+    var rows = document.getElementById('mcRows');
+    if (!rows.children.length) { mcAddRow(); mcAddRow(); mcAddRow(); }
+  };
+
+  window.closeMasterControl = function () {
+    document.getElementById('mcOverlay').style.display = 'none';
+  };
+
+  window.mcShowTab = function (t) {
+    document.getElementById('mcTabText').classList.toggle('active', t === 'text');
+    document.getElementById('mcTabImg').classList.toggle('active', t === 'img');
+    document.getElementById('mcTextPanel').style.display = t === 'text' ? 'block' : 'none';
+    document.getElementById('mcImagePanel').style.display = t === 'img' ? 'block' : 'none';
+  };
+
+  window.mcAddRow = function (oldVal, newVal) {
+    var rows = document.getElementById('mcRows');
+    var row = document.createElement('div');
+    row.className = 'mc-row';
+    row.innerHTML =
+      '<input class="mc-old" placeholder="Purana text (exact)..." />' +
+      '<input class="mc-new" placeholder="Naya text..." />' +
+      '<button class="del" title="Row hatao">✕</button>';
+    row.querySelector('.mc-old').value = oldVal || '';
+    row.querySelector('.mc-new').value = newVal || '';
+    row.querySelector('.del').onclick = function () { row.remove(); };
+    rows.appendChild(row);
+  };
+
+  window.mcApplyText = function () {
+    var pairs = [];
+    document.querySelectorAll('#mcRows .mc-row').forEach(function (row) {
+      var o = row.querySelector('.mc-old').value;
+      var n = row.querySelector('.mc-new').value;
+      if (o.trim() && n.trim()) pairs.push([o, n]);
+    });
+    if (!pairs.length) { mcShowResult('mcTextResult', 'Kam az kam ek purana + naya text bharo.', true); return; }
+    var btn = document.getElementById('mcApplyBtn');
+    btn.disabled = true; btn.textContent = 'Changing…';
+    mcApi('/api/replace-text', { pairs: pairs })
+      .then(function (r) {
+        var lines = '✅ <b>' + r.touched + ' file(s)</b> update ho gayi — backup: <code>' + r.backup + '</code><br>';
+        r.files.forEach(function (f) {
+          lines += '• <b>' + f.file + '</b>: ' + f.changes.map(function (c) {
+            return '"' + VS.escapeHtml(c.old) + '" ×' + c.count;
+          }).join(', ') + '<br>';
+        });
+        lines += '<br>Browser mein hard refresh (Ctrl+Shift+R) karo. GitHub pe updated files push karna na bhoolna!';
+        mcShowResult('mcTextResult', lines, false);
+      })
+      .catch(function (e) { mcShowResult('mcTextResult', '⚠️ ' + e.message, true); })
+      .then(function () { btn.disabled = false; btn.textContent = '🔁 Sab Pages Mein Change Karo'; });
+  };
+
+  /* ---- images ---- */
+  var MC_SELECTED_URL = null;
+
+  window.mcScanImages = function () {
+    var page = document.getElementById('mcPageSelect').value;
+    var btn = document.getElementById('mcScanBtn');
+    btn.disabled = true; btn.textContent = 'Scanning…';
+    fetch(page, { cache: 'no-store' })
+      .then(function (r) { return r.text(); })
+      .then(function (html) {
+        var found = {};
+        var reImg = /<img[^>]*\ssrc=["']([^"']+)["']/gi;
+        var reCss = /url\(["']?(https?:\/\/[^)"']+)["']?\)/gi;
+        var m;
+        while ((m = reImg.exec(html))) {
+          if (/^https?:\/\//i.test(m[1])) found[m[1]] = true;
+        }
+        while ((m = reCss.exec(html))) {
+          if (!found[m[1]]) found[m[1]] = true;
+        }
+        mcRenderImageGrid(page, Object.keys(found));
+      })
+      .catch(function () { mcShowResult('mcImgResult', '⚠️ Page load nahi ho saka.', true); })
+      .then(function () { btn.disabled = false; btn.textContent = '🔍 Images Dhundo'; });
+  };
+
+  window.mcRenderImageGrid = function (page, list) {
+    var grid = document.getElementById('mcImgGrid');
+    var edit = document.getElementById('mcImgEdit');
+    MC_SELECTED_URL = null;
+    edit.style.display = 'none';
+    if (!list.length) {
+      grid.style.display = 'block';
+      grid.innerHTML = '<div style="color:rgba(232,234,242,.5); font-size:12px; padding:10px;">Is page mein koi external image URL nahi mila.</div>';
+      return;
+    }
+    grid.style.display = 'grid';
+    grid.innerHTML = list.map(function (u, i) {
+      return '<div class="mc-img" data-url="' + VS.escapeHtml(u) + '" onclick="mcPickImage(this)">' +
+        '<span class="tag">' + page.replace('.html', '') + ' #' + (i + 1) + '</span>' +
+        '<img alt="" />' +
+        '<div class="u">' + VS.escapeHtml(u.slice(0, 90)) + '</div></div>';
+    }).join('');
+    grid.querySelectorAll('.mc-img').forEach(function (card) {
+      var img = card.querySelector('img');
+      img.onerror = function () {
+        img.onerror = null;
+        img.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+          '<svg xmlns="http://www.w3.org/2000/svg" width="150" height="92"><rect width="150" height="92" fill="#181212"/><text x="75" y="50" fill="#C9A961" font-size="11" text-anchor="middle">PREVIEW N/A</text></svg>');
+      };
+      img.src = card.getAttribute('data-url');
+    });
+  };
+
+  window.mcPickImage = function (el) {
+    document.querySelectorAll('.mc-img').forEach(function (x) { x.classList.remove('sel'); });
+    el.classList.add('sel');
+    MC_SELECTED_URL = el.getAttribute('data-url');
+    document.getElementById('mcOldUrl').value = MC_SELECTED_URL;
+    document.getElementById('mcNewUrl').value = '';
+    document.getElementById('mcImgFile').value = '';
+    document.getElementById('mcImgEdit').style.display = 'block';
+  };
+
+  window.mcApplyImage = function () {
+    if (!MC_SELECTED_URL) { mcShowResult('mcImgResult', 'Pehle ek image select karo.', true); return; }
+    var btn = document.getElementById('mcImgApplyBtn');
+    var fileInput = document.getElementById('mcImgFile');
+    var urlInput = document.getElementById('mcNewUrl').value.trim();
+    var file = fileInput.files && fileInput.files[0];
+
+    var prepare;
+    if (file) {
+      prepare = new Promise(function (res, rej) {
+        var reader = new FileReader();
+        reader.onload = function () {
+          mcApi('/api/upload-image', { name: file.name, dataUrl: reader.result })
+            .then(function (r) { res(r.path); })
+            .catch(rej);
+        };
+        reader.onerror = function () { rej(new Error('File read nahi hui.')); };
+        reader.readAsDataURL(file);
+      });
+    } else if (urlInput) {
+      prepare = Promise.resolve(urlInput);
+    } else {
+      mcShowResult('mcImgResult', 'Naya URL likho YA apni image file chuno.', true);
+      return;
+    }
+
+    btn.disabled = true; btn.textContent = 'Changing…';
+    var appliedSrc = null;
+    prepare.then(function (newSrc) {
+      appliedSrc = newSrc;
+      return mcApi('/api/replace-text', { pairs: [[MC_SELECTED_URL, newSrc]] });
+    }).then(function (r) {
+      var lines = '✅ Image change ho gayi — <b>' + r.touched + ' file(s)</b> update. Backup: <code>' + r.backup + '</code><br>';
+      r.files.forEach(function (f) {
+        lines += '• <b>' + f.file + '</b>: ' + f.changes.map(function (c) { return '×' + c.count; }).join(', ') + '<br>';
+      });
+      lines += '<br>Hard refresh (Ctrl+Shift+R) karo. GitHub pe <code>images/</code> folder + updated files push karna!';
+      mcShowResult('mcImgResult', lines, false);
+      /* selected ab nayi image hai — agla change/revert seedha chalega */
+      MC_SELECTED_URL = appliedSrc;
+      document.getElementById('mcOldUrl').value = appliedSrc;
+    }).catch(function (e) {
+      mcShowResult('mcImgResult', '⚠️ ' + e.message, true);
+    }).then(function () { btn.disabled = false; btn.textContent = '🖼️ Image Change Karo'; });
+  };
+
+  /* ---------- INIT ---------- */
+  showLockNoteIfNeeded();
+  VS.auth.ensureBase().catch(function () {}).then(function () {
+    return VS.vault.readLogo();
+  }).then(function (logo) {
+    setLogo(logo);
+    session = VS.session.read();
+    if (session) renderDash();
+  });
+})();
+</script>
+</body>
+</html>

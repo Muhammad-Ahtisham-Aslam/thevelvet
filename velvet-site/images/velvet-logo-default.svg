@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="THE VELVET Official Crest">
+  <defs>
+    <radialGradient id="vg" cx="50%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#2b121c"/>
+      <stop offset="65%" stop-color="#14070e"/>
+      <stop offset="100%" stop-color="#070408"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff4c4"/>
+      <stop offset="45%" stop-color="#f6cf5d"/>
+      <stop offset="100%" stop-color="#b5831b"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="64" fill="url(#vg)"/>
+  <circle cx="64" cy="64" r="59" fill="none" stroke="url(#gold)" stroke-width="3.5"/>
+  <circle cx="64" cy="64" r="52" fill="none" stroke="rgba(246,207,93,0.35)" stroke-width="1"/>
+  <path d="M40 38 L52 38 L64 68 L76 38 L88 38 L69 88 L59 88 Z" fill="url(#gold)"/>
+  <path d="M46 27 L54 34 L64 22 L74 34 L82 27 L79 37 L49 37 Z" fill="url(#gold)" opacity="0.92"/>
+  <text x="64" y="106" text-anchor="middle" font-family="Georgia, serif" font-size="9.5" font-weight="700" letter-spacing="2.4" fill="url(#gold)">THE VELVET</text>
+</svg>

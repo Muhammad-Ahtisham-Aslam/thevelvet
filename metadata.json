@@ -1,0 +1,6 @@
+{
+  "name": "THE VELVET",
+  "description": "THE VELVET — Private Members Platform, Real-Time Cloud Sync, Assistant Queen Workflow & Master Management System.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
